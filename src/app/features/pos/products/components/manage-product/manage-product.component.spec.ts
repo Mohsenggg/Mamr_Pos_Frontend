@@ -121,22 +121,29 @@ describe('ManageProductComponent', () => {
             expect(component).toBeTruthy();
       });
 
-      it('should open the bulk-update prompt when the selling price changed in a unified group', () => {
+      it('should open a single bulk-update prompt when the selling price changed in a unified group', () => {
             loadProductForEdit(productDetail());
             setSellingPrice(12);
 
             component.onSave();
 
-            expect(component.unifiedPricePrompt()).toEqual({ groupName: 'مجموعة الشاي', newPrice: 12 });
-            expect(component.priceDiscrepancyPrompt()).toBeNull();
+            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(groupSummary());
+
+            expect(component.unifiedPricePrompt()).toEqual({
+                  groupName: 'مجموعة الشاي',
+                  newPrice: 12,
+                  hasPriceDiscrepancy: false,
+                  existingPrices: [10]
+            });
             httpMock.expectNone(request => request.method === 'PUT');
       });
 
-      it('should render the prompt with its three choices', () => {
+      it('should render the prompt with its three choices and proper button dimensions', () => {
             loadProductForEdit(productDetail());
             setSellingPrice(12);
 
             component.onSave();
+            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(groupSummary());
             fixture.detectChanges();
 
             expect(fixture.debugElement.queryAll(By.css('.price-prompt-panel')).length).toBe(1);
@@ -144,12 +151,20 @@ describe('ManageProductComponent', () => {
             expect(text).toContain('تحديث جميع منتجات المجموعة');
             expect(text).toContain('تحديث هذا المنتج فقط');
             expect(text).toContain('إلغاء');
+
+            const buttons = fixture.debugElement.queryAll(By.css('.price-prompt-actions .btn-modern'));
+            expect(buttons.length).toBe(3);
+            for (const btn of buttons) {
+                  const rect = (btn.nativeElement as HTMLElement).getBoundingClientRect();
+                  expect(rect.height).toBeGreaterThanOrEqual(38);
+            }
       });
 
       it('should not call the API when the bulk-update prompt is cancelled', () => {
             loadProductForEdit(productDetail());
             setSellingPrice(12);
             component.onSave();
+            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(groupSummary());
 
             component.onUnifiedPriceChoice('cancel');
 
@@ -161,6 +176,7 @@ describe('ManageProductComponent', () => {
             loadProductForEdit(productDetail());
             setSellingPrice(12);
             component.onSave();
+            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(groupSummary());
 
             component.onUnifiedPriceChoice('single');
 
@@ -173,44 +189,48 @@ describe('ManageProductComponent', () => {
             expect(component.isPricePromptBusy()).toBeFalse();
       });
 
-      it('should propagate to the whole group without a warning when all prices already match', () => {
+      it('should propagate to the whole group immediately on confirmation when all prices match', () => {
             loadProductForEdit(productDetail());
             setSellingPrice(12);
             component.onSave();
+            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(groupSummary());
 
             component.onUnifiedPriceChoice('all');
 
-            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(groupSummary());
-
-            expect(component.priceDiscrepancyPrompt()).toBeNull();
+            expect(component.unifiedPricePrompt()).toBeNull();
             const request = expectUpdateRequest();
             expect(request.request.params.get('propagateGroupSellingPrice')).toBe('true');
             request.flush(productDetail());
       });
 
-      it('should ask for a second confirmation when the group prices differ', () => {
+      it('should show discrepancy warning inline inside the single confirmation dialog and save directly when confirmed', () => {
             const notify = TestBed.inject(NotificationService);
             const successSpy = spyOn(notify, 'success');
 
             loadProductForEdit(productDetail());
             setSellingPrice(12);
             component.onSave();
-            component.onUnifiedPriceChoice('all');
 
             httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(
                   groupSummary({ distinctSellingPrices: [8, 10], hasPriceDiscrepancy: true })
             );
 
-            expect(component.priceDiscrepancyPrompt()).toEqual({
+            expect(component.unifiedPricePrompt()).toEqual({
                   groupName: 'مجموعة الشاي',
                   newPrice: 12,
+                  hasPriceDiscrepancy: true,
                   existingPrices: [8, 10]
             });
+            fixture.detectChanges();
+
+            expect(fixture.debugElement.queryAll(By.css('.price-prompt-panel')).length).toBe(1);
+            expect(fixture.debugElement.query(By.css('.price-discrepancy-box'))).toBeTruthy();
+            expect(fixture.debugElement.queryAll(By.css('.existing-price-chip')).length).toBe(2);
             httpMock.expectNone(request => request.method === 'PUT');
 
-            component.onPriceDiscrepancyDecision(true);
+            component.onUnifiedPriceChoice('all');
 
-            expect(component.priceDiscrepancyPrompt()).toBeNull();
+            expect(component.unifiedPricePrompt()).toBeNull();
             const request = expectUpdateRequest();
             expect(request.request.params.get('propagateGroupSellingPrice')).toBe('true');
             request.flush(productDetail());
@@ -220,34 +240,16 @@ describe('ManageProductComponent', () => {
             expect(messages).toContain('تم توحيد سعر البيع لجميع منتجات المجموعة');
       });
 
-      it('should abort the propagation when the discrepancy warning is dismissed', () => {
+      it('should skip the confirmation prompt for a single-product group', () => {
             loadProductForEdit(productDetail());
             setSellingPrice(12);
             component.onSave();
-            component.onUnifiedPriceChoice('all');
-
-            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(
-                  groupSummary({ distinctSellingPrices: [8, 10], hasPriceDiscrepancy: true })
-            );
-
-            component.onPriceDiscrepancyDecision(false);
-
-            expect(component.priceDiscrepancyPrompt()).toBeNull();
-            httpMock.expectNone(request => request.method === 'PUT');
-      });
-
-      it('should skip the discrepancy warning for a single-product group', () => {
-            loadProductForEdit(productDetail());
-            setSellingPrice(12);
-            component.onSave();
-
-            component.onUnifiedPriceChoice('all');
 
             httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(
                   groupSummary({ productCount: 1, distinctSellingPrices: [10], hasPriceDiscrepancy: false })
             );
 
-            expect(component.priceDiscrepancyPrompt()).toBeNull();
+            expect(component.unifiedPricePrompt()).toBeNull();
             const request = expectUpdateRequest();
             expect(request.request.params.get('propagateGroupSellingPrice')).toBe('true');
             request.flush(productDetail());
@@ -261,14 +263,13 @@ describe('ManageProductComponent', () => {
             setSellingPrice(12);
             component.onSave();
 
-            component.onUnifiedPriceChoice('all');
-
             httpMock
                   .expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`)
                   .flush({ message: 'Group not found' }, { status: 404, statusText: 'Not Found' });
 
             expect(errorSpy).toHaveBeenCalledWith('Group not found');
             expect(component.isPricePromptBusy()).toBeFalse();
+            expect(component.unifiedPricePrompt()).toBeNull();
             httpMock.expectNone(request => request.method === 'PUT');
       });
 
@@ -318,8 +319,14 @@ describe('ManageProductComponent', () => {
 
             setSellingPrice(12);
             component.onSave();
+            httpMock.expectOne(`${API}/products/tree/groups/${GROUP_ID}/price-summary`).flush(groupSummary());
 
-            expect(component.unifiedPricePrompt()).toEqual({ groupName: 'مجموعة الشاي', newPrice: 12 });
+            expect(component.unifiedPricePrompt()).toEqual({
+                  groupName: 'مجموعة الشاي',
+                  newPrice: 12,
+                  hasPriceDiscrepancy: false,
+                  existingPrices: [10]
+            });
             httpMock.expectNone(request => request.method === 'PUT');
       });
 

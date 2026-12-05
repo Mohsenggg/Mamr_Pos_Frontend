@@ -27,16 +27,11 @@ export type UnifiedPriceChoice = 'all' | 'single' | 'cancel';
 /** The two editable profit metrics rendered in the barcode profit cell. */
 type ProfitField = 'value' | 'percent';
 
-/** View state of Prompt 1 (bulk selling price update choice). */
+/** View state of the single unified-price confirmation dialog (including optional price discrepancy details). */
 export interface UnifiedPricePromptState {
       groupName: string;
       newPrice: number;
-}
-
-/** View state of Prompt 2 (warning shown when the group currently has different selling prices). */
-export interface PriceDiscrepancyPromptState {
-      groupName: string;
-      newPrice: number;
+      hasPriceDiscrepancy: boolean;
       existingPrices: number[];
 }
 
@@ -108,10 +103,8 @@ export class ManageProductComponent implements OnInit, OnDestroy {
       readonly productGroupName = this.state.productGroupName;
       readonly isPriceUnified = this.state.isPriceUnified;
 
-      /** Prompt 1: apply the new selling price to the whole group or only this product? */
+      /** Confirmation modal: apply the new selling price to the whole group or only this product. */
       readonly unifiedPricePrompt = signal<UnifiedPricePromptState | null>(null);
-      /** Prompt 2: extra confirmation when the group currently holds different selling prices. */
-      readonly priceDiscrepancyPrompt = signal<PriceDiscrepancyPromptState | null>(null);
       /** True while the group price summary is being fetched. */
       readonly isPricePromptBusy = signal(false);
 
@@ -473,7 +466,6 @@ export class ManageProductComponent implements OnInit, OnDestroy {
 
       onCancel(): void {
             this.unifiedPricePrompt.set(null);
-            this.priceDiscrepancyPrompt.set(null);
             this.priceWarningStates.set(new Map());
             this.router.navigate(['/pos/products']);
       }
@@ -486,10 +478,7 @@ export class ManageProductComponent implements OnInit, OnDestroy {
             }
 
             if (this.requiresGroupPriceDecision()) {
-                  this.unifiedPricePrompt.set({
-                        groupName: this.state.productGroupName() || 'مجموعة المنتجات',
-                        newPrice: this.state.getCurrentSellingPrice() ?? 0
-                  });
+                  this.openUnifiedPricePrompt();
                   return;
             }
 
@@ -697,29 +686,14 @@ export class ManageProductComponent implements OnInit, OnDestroy {
       /* UNIFIED SELLING PRICE FLOW    */
       /* ============================= */
 
-      /** Prompt 1 handler: group-wide update, single product update, or cancel the save. */
+      /** Unified confirmation modal handler: group-wide update, single product update, or cancel the save. */
       onUnifiedPriceChoice(choice: UnifiedPriceChoice): void {
             if (this.isPricePromptBusy()) return;
 
             this.unifiedPricePrompt.set(null);
 
             if (choice === 'cancel') return;
-            if (choice === 'single') {
-                  this.persistProduct(false);
-                  return;
-            }
-
-            this.resolveBulkPriceUpdate();
-      }
-
-      /** Prompt 2 handler: explicit confirmation before overwriting the different existing prices. */
-      onPriceDiscrepancyDecision(confirmed: boolean): void {
-            if (this.isPricePromptBusy()) return;
-
-            this.priceDiscrepancyPrompt.set(null);
-            if (!confirmed) return;
-
-            this.persistProduct(true);
+            this.persistProduct(choice === 'all');
       }
 
       /** True when the edited product changed its selling price inside a price-unified group. */
@@ -736,10 +710,10 @@ export class ManageProductComponent implements OnInit, OnDestroy {
       }
 
       /**
-       * Loads the group price summary and either warns about a discrepancy (Prompt 2)
-       * or propagates the new selling price right away.
+       * Loads the group price summary so the user gets a single confirmation dialog
+       * that includes any price discrepancy warning inline before saving.
        */
-      private resolveBulkPriceUpdate(): void {
+      private openUnifiedPricePrompt(): void {
             const groupId = this.state.productGroupId();
             const newPrice = this.state.getCurrentSellingPrice();
 
@@ -750,23 +724,21 @@ export class ManageProductComponent implements OnInit, OnDestroy {
                   next: summary => {
                         this.isPricePromptBusy.set(false);
 
-                        // Edge case: a single-product group has nothing to unify — skip Prompt 2.
+                        // Edge case: a single-product group has no siblings to update — save directly.
                         if (summary.productCount <= 1) {
                               this.persistProduct(true);
                               return;
                         }
 
                         const distinctPrices = summary.distinctSellingPrices || [];
-                        if (summary.hasPriceDiscrepancy || distinctPrices.length > 1) {
-                              this.priceDiscrepancyPrompt.set({
-                                    groupName: summary.groupName || this.state.productGroupName() || 'مجموعة المنتجات',
-                                    newPrice,
-                                    existingPrices: distinctPrices
-                              });
-                              return;
-                        }
+                        const hasPriceDiscrepancy = summary.hasPriceDiscrepancy || distinctPrices.length > 1;
 
-                        this.persistProduct(true);
+                        this.unifiedPricePrompt.set({
+                              groupName: summary.groupName || this.state.productGroupName() || 'مجموعة المنتجات',
+                              newPrice,
+                              hasPriceDiscrepancy,
+                              existingPrices: distinctPrices
+                        });
                   },
                   error: (err: unknown) => {
                         this.isPricePromptBusy.set(false);
