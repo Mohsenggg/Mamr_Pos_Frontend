@@ -295,6 +295,34 @@ describe('ManageProductComponent', () => {
             request.flush(productDetail());
       });
 
+      it('should preserve unified price flag and show prompt when category hierarchy resolves the group', () => {
+            state.resolveEditMode(PRODUCT_ID);
+            flushLookups();
+            httpMock.expectOne(`${API}/products/${PRODUCT_ID}`).flush(productDetail({ isPriceUnified: true }));
+            httpMock.expectOne(`${API}/products/tree/categories/1/nodes`).flush({
+                  categoryId: 1,
+                  brands: [
+                        {
+                              id: 10,
+                              name: 'Brand 1',
+                              categoryId: 1,
+                              groups: [
+                                    { id: GROUP_ID, name: 'مجموعة الشاي', categoryId: 1, brandId: 10, isPriceUnified: true }
+                              ]
+                        }
+                  ],
+                  directGroups: []
+            });
+
+            expect(component.isPriceUnified()).toBeTrue();
+
+            setSellingPrice(12);
+            component.onSave();
+
+            expect(component.unifiedPricePrompt()).toEqual({ groupName: 'مجموعة الشاي', newPrice: 12 });
+            httpMock.expectNone(request => request.method === 'PUT');
+      });
+
       describe('primary tab layout', () => {
             it('should expose only the primary and composition tabs', () => {
                   loadProductForEdit(productDetail());
