@@ -4,9 +4,11 @@ import { FormControlName } from '@angular/forms';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 
 import { ManageProductComponent } from './manage-product.component';
 import { ProductManageStateService } from '../../services/product-manage-state.service';
+import { ProductTreeStateService } from '../../services/product-tree-state.service';
 import { NotificationService } from '../../../../../shared/services/notification.service';
 import type { ProductManagePayload } from '../../models/product.models';
 
@@ -756,6 +758,115 @@ describe('ManageProductComponent', () => {
                   fixture.detectChanges();
 
                   expect(component.isPriceWarningOpen(0)).toBeTrue();
+            });
+      });
+
+      describe('Product Tree return context', () => {
+            function openFromTree(params: Record<string, string>, query: Record<string, string>): {
+                  router: Router;
+                  treeState: ProductTreeStateService;
+            } {
+                  const route = TestBed.inject(ActivatedRoute);
+                  const router = TestBed.inject(Router);
+                  const treeState = TestBed.inject(ProductTreeStateService);
+
+                  spyOnProperty(route.snapshot, 'paramMap', 'get').and.returnValue(convertToParamMap(params));
+                  spyOnProperty(route.snapshot, 'queryParamMap', 'get').and.returnValue(convertToParamMap(query));
+                  spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+                  (component as any).resolveEditMode();
+                  flushLookups();
+
+                  return { router, treeState };
+            }
+
+            it('should navigate back to /pos/products/tree with replaceUrl on Cancel and header Back when opened from tree', () => {
+                  const { router } = openFromTree({ id: String(PRODUCT_ID) }, { returnTo: 'tree' });
+                  httpMock.expectOne(`${API}/products/${PRODUCT_ID}`).flush(productDetail());
+                  flushCategoryNodes(1);
+
+                  component.onCancel();
+                  expect(router.navigate).toHaveBeenCalledWith(['/pos/products/tree'], { replaceUrl: true });
+            });
+
+            it('should navigate back to /pos/products/tree with replaceUrl and expand branch after creating a new product from tree', () => {
+                  const { router, treeState } = openFromTree({}, { categoryId: '1', productGroupId: String(GROUP_ID), returnTo: 'tree' });
+                  flushCategoryNodes(1);
+
+                  treeState.setSkeleton([
+                        {
+                              id: 1,
+                              code: '01',
+                              name: 'قسم 1',
+                              expanded: false,
+                              directGroups: [],
+                              brands: [
+                                    {
+                                          id: 101,
+                                          code: '0101',
+                                          name: 'شركة 1',
+                                          categoryId: 1,
+                                          expanded: false,
+                                          groups: [
+                                                {
+                                                      id: GROUP_ID,
+                                                      code: '01011',
+                                                      name: 'مجموعة الشاي',
+                                                      categoryId: 1,
+                                                      brandId: 101,
+                                                      products: [],
+                                                      expanded: false
+                                                }
+                                          ]
+                                    }
+                              ]
+                        }
+                  ]);
+
+                  state.productForm.patchValue({ baseName: 'منتج جديد', categoryId: 1, productGroupId: GROUP_ID });
+                  state.barcodesFormArray.at(0).patchValue({ buyingPrice: 10, sellingPrice: 15, barcode: '999' });
+
+                  component.onSave();
+
+                  const createReq = httpMock.expectOne(`${API}/products`);
+                  expect(createReq.request.method).toBe('POST');
+                  createReq.flush({ id: 999 });
+
+                  expect(router.navigate).toHaveBeenCalledWith(['/pos/products/tree'], { replaceUrl: true });
+                  expect(treeState.isExpanded('category', 1)).toBeTrue();
+                  expect(treeState.isExpanded('brand', 101)).toBeTrue();
+                  expect(treeState.isExpanded('group', GROUP_ID)).toBeTrue();
+            });
+
+            it('should navigate back to /pos/products/tree with replaceUrl after updating an existing product opened from tree', () => {
+                  const { router, treeState } = openFromTree({ id: String(PRODUCT_ID) }, { returnTo: 'tree' });
+                  httpMock.expectOne(`${API}/products/${PRODUCT_ID}`).flush(productDetail({ isPriceUnified: false }));
+                  flushCategoryNodes(1);
+
+                  setSellingPrice(12);
+                  component.onSave();
+
+                  const updateReq = expectUpdateRequest();
+                  updateReq.flush({ id: PRODUCT_ID });
+
+                  expect(router.navigate).toHaveBeenCalledWith(['/pos/products/tree'], { replaceUrl: true });
+                  expect(treeState.isExpanded('category', 1)).toBeTrue();
+                  expect(treeState.isExpanded('group', GROUP_ID)).toBeTrue();
+            });
+
+            it('should ignore duplicate onSave() calls while a save request is already in flight', () => {
+                  const { router } = openFromTree({ id: String(PRODUCT_ID) }, { returnTo: 'tree' });
+                  httpMock.expectOne(`${API}/products/${PRODUCT_ID}`).flush(productDetail({ isPriceUnified: false }));
+                  flushCategoryNodes(1);
+
+                  setSellingPrice(12);
+                  component.onSave();
+                  component.onSave();
+
+                  const updateReq = expectUpdateRequest();
+                  expect(updateReq.request.method).toBe('PUT');
+                  updateReq.flush({ id: PRODUCT_ID });
+                  expect(router.navigate).toHaveBeenCalledTimes(1);
             });
       });
 });

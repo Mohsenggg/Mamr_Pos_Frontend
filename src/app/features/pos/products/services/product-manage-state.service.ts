@@ -1,7 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Observable, catchError, finalize, tap, throwError, forkJoin, of } from 'rxjs';
+import { Observable, Subject, catchError, finalize, takeUntil, tap, throwError, forkJoin, of } from 'rxjs';
 import { ProductApiService } from './product-api.service';
+import { ProductTreeStateService } from './product-tree-state.service';
 import type {
       NamedEntity,
       ProductAttributeFormValue,
@@ -27,6 +28,9 @@ import type { ProductCompositionDto } from '../models/product-material.models';
 export class ProductManageStateService {
       private readonly api = inject(ProductApiService);
       private readonly fb = inject(FormBuilder);
+      private readonly treeState = inject(ProductTreeStateService);
+      private readonly cancelLoad$ = new Subject<void>();
+      private readonly cancelHierarchy$ = new Subject<void>();
 
       productForm!: FormGroup;
 
@@ -67,7 +71,14 @@ export class ProductManageStateService {
       readonly editingAttributeIndex = signal<number | null>(null);
       readonly attributeEditorError = signal<string | null>(null);
 
+      /** Cancels any in-flight product/lookup/hierarchy HTTP requests so stale responses cannot overwrite new state. */
+      cancelPendingLoads(): void {
+            this.cancelLoad$.next();
+            this.cancelHierarchy$.next();
+      }
+
       initialize(): void {
+            this.cancelPendingLoads();
             this.productId.set(null);
             this.isEditMode.set(false);
             this.isSaving.set(false);
@@ -138,6 +149,7 @@ export class ProductManageStateService {
       private loadReferenceData(
             initialHierarchy?: { categoryId?: number | null; brandId?: number | null; productGroupId?: number | null }
       ): void {
+            this.cancelPendingLoads();
             this.isPageLoading.set(true);
             forkJoin({
                   categories: this.api.getCategories().pipe(catchError(() => of([]))),
@@ -145,6 +157,7 @@ export class ProductManageStateService {
                   suppliers: this.api.getSuppliers().pipe(catchError(() => of([]))),
                   attributes: this.api.getAttributes().pipe(catchError(() => of([])))
             }).pipe(
+                  takeUntil(this.cancelLoad$),
                   tap(data => {
                         this.categoriesSignal.set(data.categories);
                         this.manufacturersSignal.set(data.manufacturers);
@@ -168,6 +181,7 @@ export class ProductManageStateService {
       }
 
       loadProductForEdit(id: number): void {
+            this.cancelPendingLoads();
             this.isPageLoading.set(true);
 
             forkJoin({
@@ -177,6 +191,7 @@ export class ProductManageStateService {
                   attributes: this.api.getAttributes().pipe(catchError(() => of([]))),
                   product: this.api.getProductById(id)
             }).pipe(
+                  takeUntil(this.cancelLoad$),
                   tap(data => {
                         this.categoriesSignal.set(data.categories);
                         this.manufacturersSignal.set(data.manufacturers);
@@ -190,7 +205,7 @@ export class ProductManageStateService {
                         return throwError(() => err);
                   }),
                   finalize(() => this.isPageLoading.set(false))
-            ).subscribe();
+            ).subscribe({ error: () => {} });
       }
 
       saveProduct(propagateGroupSellingPrice?: boolean): Observable<ProductManagePayload> | null {
@@ -540,8 +555,10 @@ export class ProductManageStateService {
             targetGroupId?: number | string | null,
             targetBrandId?: number | string | null
       ): void {
+            this.cancelHierarchy$.next();
             this.isHierarchyLoading.set(true);
             this.api.getCategoryChildNodes(categoryId).pipe(
+                  takeUntil(this.cancelHierarchy$),
                   catchError(() => of({ categoryId, brands: [], directGroups: [] } as CategoryChildNodesDto)),
                   finalize(() => this.isHierarchyLoading.set(false))
             ).subscribe(res => {
@@ -626,8 +643,10 @@ export class ProductManageStateService {
             if (brand.groups && brand.groups.length > 0) {
                   this.productGroupsSignal.set(brand.groups);
             } else {
+                  this.cancelHierarchy$.next();
                   this.isHierarchyLoading.set(true);
                   this.api.getBrandGroups(brand.id).pipe(
+                        takeUntil(this.cancelHierarchy$),
                         catchError(() => of([])),
                         finalize(() => this.isHierarchyLoading.set(false))
                   ).subscribe(groups => {
@@ -716,6 +735,7 @@ export class ProductManageStateService {
             if (type === 'category') {
                   this.api.createCategory(cleanName).subscribe({
                         next: (res) => {
+                              this.treeState.invalidateSkeleton();
                               this.categoriesSignal.update(list => [...list, res]);
                               this.selectCategory(res);
                               this.isPageLoading.set(false);
@@ -763,6 +783,7 @@ export class ProductManageStateService {
 
                   this.api.createTreeBrand(cleanName, categoryId).subscribe({
                         next: (res) => {
+                              this.treeState.invalidateSkeleton();
                               const newBrand: BrandTreeNodeDto = {
                                     id: res.id as number,
                                     name: res.name,
@@ -787,6 +808,7 @@ export class ProductManageStateService {
 
                   this.api.createTreeProductGroup(cleanName, categoryId, brandId).subscribe({
                         next: (res) => {
+                              this.treeState.invalidateSkeleton();
                               const newGroup: ProductGroupTreeNodeDto = {
                                     id: res.id as number,
                                     name: res.name,

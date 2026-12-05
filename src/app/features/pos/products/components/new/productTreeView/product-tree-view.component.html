@@ -76,7 +76,7 @@
                                     </button>
                               </div>
 
-                              <button class="btn-add-product" routerLink="/pos/product/manage">
+                              <button type="button" class="btn-add-product" (click)="onCreateProduct()">
                                     <span class="material-icons-outlined">add_circle</span>
                                     <span>إضافة منتج</span>
                               </button>
@@ -190,7 +190,7 @@
             <!-- ============================= -->
             <!-- TREE CONTENT WRAPPER -->
             <!-- ============================= -->
-            <div class="tree-viewport" [class.has-bulk-bar]="isEditMode() && selectedProductsCount() > 0">
+            <div #treeViewport class="tree-viewport" [class.has-bulk-bar]="isEditMode() && selectedProductsCount() > 0">
 
                   <!-- Loading State -->
                   <div class="tree-loading-state" *ngIf="isLoading()">
@@ -202,7 +202,7 @@
                   <div class="tree-error-state" *ngIf="errorMessage() && !isLoading()">
                         <span class="material-icons-outlined error-icon">error_outline</span>
                         <p>{{ errorMessage() }}</p>
-                        <button type="button" class="btn-retry" (click)="loadTreeData()">إعادة المحاولة</button>
+                        <button type="button" class="btn-retry" (click)="loadTreeData(true)">إعادة المحاولة</button>
                   </div>
 
                   <!-- Empty state when no matches found -->

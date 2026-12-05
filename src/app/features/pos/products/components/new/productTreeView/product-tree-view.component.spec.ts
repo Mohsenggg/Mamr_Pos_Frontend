@@ -1,11 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ProductTreeViewComponent } from './product-tree-view.component';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NotificationService } from '../../../../../../shared/services/notification.service';
 import { ConfirmService } from '../../../../../../shared/services/confirm.service';
+import { ProductTreeStateService } from '../../../services/product-tree-state.service';
 import {
       BrandNode,
       CategoryNode,
@@ -838,6 +840,130 @@ describe('ProductTreeViewComponent', () => {
 
                   expect(component.createError()).toBe('Category name already exists');
                   expect(component.createTarget()).toBeTruthy();
+            });
+      });
+
+      describe('Navigation context & persistent tree state preservation', () => {
+            it('should persist tree expansion state in ProductTreeStateService and pass returnTo=tree when editing a product', () => {
+                  const router = TestBed.inject(Router);
+                  const treeState = TestBed.inject(ProductTreeStateService);
+                  const navSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+                  component.collapseAll();
+                  const { category, brand, group } = findGroupContext();
+                  component.toggleCategory(category);
+                  if (brand) component.toggleBrand(category, brand);
+                  component.toggleGroup(category, brand, group);
+                  component.isEditMode.set(true);
+
+                  const product = group.products[0];
+                  component.onEditProduct(product);
+
+                  expect(navSpy).toHaveBeenCalledWith(['/pos/product/manage', product.id], {
+                        queryParams: { returnTo: 'tree' }
+                  });
+                  expect(treeState.isEditMode()).toBeTrue();
+                  expect(treeState.isExpanded('category', category.id)).toBeTrue();
+                  if (brand) expect(treeState.isExpanded('brand', brand.id)).toBeTrue();
+                  expect(treeState.isExpanded('group', group.id)).toBeTrue();
+            });
+
+            it('should persist hierarchy expansion and pass hierarchy + returnTo=tree when creating a product from a group', () => {
+                  const router = TestBed.inject(Router);
+                  const treeState = TestBed.inject(ProductTreeStateService);
+                  const navSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+                  component.collapseAll();
+                  const { category, brand, group } = findGroupContext();
+                  component.onCreateProductFromGroup(category, brand, group);
+
+                  expect(navSpy).toHaveBeenCalledWith(['/pos/product/manage'], {
+                        queryParams: {
+                              categoryId: category.id,
+                              ...(brand ? { brandId: brand.id } : {}),
+                              productGroupId: group.id,
+                              returnTo: 'tree'
+                        }
+                  });
+                  expect(treeState.isExpanded('category', category.id)).toBeTrue();
+                  if (brand) expect(treeState.isExpanded('brand', brand.id)).toBeTrue();
+                  expect(treeState.isExpanded('group', group.id)).toBeTrue();
+            });
+
+            it('should restore expanded category, brand, group, edit mode, and filters without refetching skeleton on remount', () => {
+                  const treeState = TestBed.inject(ProductTreeStateService);
+                  component.collapseAll();
+                  const { category, brand, group } = findGroupContext();
+                  component.toggleCategory(category);
+                  if (brand) component.toggleBrand(category, brand);
+                  component.toggleGroup(category, brand, group);
+                  component.isEditMode.set(true);
+                  component.localSearchName.set('شاي');
+                  component.searchNameQuery.set('شاي');
+
+                  // Simulate leaving and re-entering the Product Tree route (destroy + recreate)
+                  fixture.destroy();
+                  const nextFixture = TestBed.createComponent(ProductTreeViewComponent);
+                  const nextComponent = nextFixture.componentInstance;
+                  nextFixture.detectChanges();
+
+                  // Cached skeleton + cached catalog -> zero network calls and no loading spinner
+                  httpMock.expectNone(request => request.url.includes('/products/tree'));
+                  httpMock.expectNone(request => request.url.includes('/products/all-products'));
+                  expect(nextComponent.isLoading()).toBeFalse();
+
+                  const restoredCat = nextComponent.treeData().find(c => c.id === category.id)!;
+                  expect(restoredCat.expanded).toBeTrue();
+                  if (brand) {
+                        const restoredBrand = restoredCat.brands.find(b => b.id === brand.id)!;
+                        expect(restoredBrand.expanded).toBeTrue();
+                        expect(restoredBrand.groups.find(g => g.id === group.id)!.expanded).toBeTrue();
+                  } else {
+                        expect(restoredCat.directGroups.find(g => g.id === group.id)!.expanded).toBeTrue();
+                  }
+                  expect(nextComponent.isEditMode()).toBeTrue();
+                  expect(nextComponent.localSearchName()).toBe('شاي');
+                  expect(treeState.hasSkeleton()).toBeTrue();
+
+                  nextFixture.destroy();
+            });
+
+            it('should preserve expanded nodes even when skeleton is invalidated and reloaded', () => {
+                  const treeState = TestBed.inject(ProductTreeStateService);
+                  component.collapseAll();
+                  const { category, brand, group } = findGroupContext();
+                  component.toggleCategory(category);
+                  if (brand) component.toggleBrand(category, brand);
+                  component.toggleGroup(category, brand, group);
+
+                  treeState.invalidateSkeleton();
+                  expect(treeState.hasSkeleton()).toBeFalse();
+
+                  const freshTree: CategoryNode[] = JSON.parse(JSON.stringify(INITIAL_MOCK_TREE_DATA)).map((c: CategoryNode) => ({
+                        ...c,
+                        expanded: false,
+                        brands: (c.brands || []).map(b => ({
+                              ...b,
+                              expanded: false,
+                              groups: (b.groups || []).map(g => ({ ...g, expanded: false }))
+                        })),
+                        directGroups: (c.directGroups || []).map(g => ({ ...g, expanded: false }))
+                  }));
+
+                  component.loadTreeData();
+                  httpMock
+                        .expectOne(request => request.url.includes('/products/tree'))
+                        .flush({ tree: freshTree, statistics: {} });
+
+                  const restoredCat = component.treeData().find(c => c.id === category.id)!;
+                  expect(restoredCat.expanded).toBeTrue();
+                  if (brand) {
+                        const restoredBrand = restoredCat.brands.find(b => b.id === brand.id)!;
+                        expect(restoredBrand.expanded).toBeTrue();
+                        expect(restoredBrand.groups.find(g => g.id === group.id)!.expanded).toBeTrue();
+                  } else {
+                        expect(restoredCat.directGroups.find(g => g.id === group.id)!.expanded).toBeTrue();
+                  }
             });
       });
 });

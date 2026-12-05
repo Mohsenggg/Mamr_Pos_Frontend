@@ -6,13 +6,15 @@ import {
       OnInit,
       OnDestroy,
       HostListener,
+      ViewChild,
+      ElementRef,
       ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { Observable, forkJoin, Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { CatalogProduct } from '../../../../../../core/products/models/catalog-product.model';
 import { SidebarComponent } from '../../../../../../shared/components/sidebar/sidebar.component';
 import { NotificationService } from '../../../../../../shared/services/notification.service';
@@ -46,6 +48,7 @@ import {
       INITIAL_MOCK_TREE_DATA
 } from './models/product-tree.models';
 import { ProductApiService } from '../../../services/product-api.service';
+import { ProductTreeStateService, ProductHierarchyTarget } from '../../../services/product-tree-state.service';
 import { ProductCatalogStore } from '../../../../../../core/products/services/product-catalog.store';
 
 @Component({
@@ -59,9 +62,12 @@ import { ProductCatalogStore } from '../../../../../../core/products/services/pr
 export class ProductTreeViewComponent implements OnInit, OnDestroy {
       private router = inject(Router);
       private productApiService = inject(ProductApiService);
+      private treeState = inject(ProductTreeStateService);
       private catalogStore = inject(ProductCatalogStore);
       private notificationService = inject(NotificationService);
       private confirmService = inject(ConfirmService);
+
+      @ViewChild('treeViewport') treeViewport?: ElementRef<HTMLDivElement>;
 
       // Sidebar state
       sidebarVisible = signal(false);
@@ -71,17 +77,18 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
       isLoading = signal(false);
       errorMessage = signal<string | null>(null);
 
-      // Search & Filters
-      searchQuery = signal<string>('');
-      localSearchName = signal<string>('');
-      searchNameQuery = signal<string>('');
-      localSearchBarcode = signal<string>('');
-      searchBarcodeQuery = signal<string>('');
-      barcodeMatchMode = signal<'contains' | 'exact'>('contains');
+      // Search & Filters (persisted in ProductTreeStateService across navigations)
+      searchQuery = this.treeState.searchQuery;
+      localSearchName = this.treeState.localSearchName;
+      searchNameQuery = this.treeState.searchNameQuery;
+      localSearchBarcode = this.treeState.localSearchBarcode;
+      searchBarcodeQuery = this.treeState.searchBarcodeQuery;
+      barcodeMatchMode = this.treeState.barcodeMatchMode;
       barcodeNotFoundQuery = signal<string>('');
-      selectedCategoryId = signal<string>('');
-      selectedStockFilter = signal<string>('');
+      selectedCategoryId = this.treeState.selectedCategoryId;
+      selectedStockFilter = this.treeState.selectedStockFilter;
 
+      private readonly destroy$ = new Subject<void>();
       private searchNameSubject = new Subject<string>();
       private searchBarcodeSubject = new Subject<string>();
 
@@ -94,7 +101,7 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
       activePricePopoverProductId = signal<number | string | null>(null);
 
       // ── Edit Mode state (Task 4: toggle + bulk product selection) ────────
-      isEditMode = signal(false);
+      isEditMode = this.treeState.isEditMode;
       selectedProductIds = signal<Set<number | string>>(new Set());
       selectedProductsCount = computed(() => this.selectedProductIds().size);
 
@@ -149,14 +156,16 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
             this.searchNameSubject.pipe(
                   debounceTime(300),
-                  distinctUntilChanged()
+                  distinctUntilChanged(),
+                  takeUntil(this.destroy$)
             ).subscribe(query => {
                   this.searchNameQuery.set(query.trim());
             });
 
             this.searchBarcodeSubject.pipe(
                   debounceTime(300),
-                  distinctUntilChanged()
+                  distinctUntilChanged(),
+                  takeUntil(this.destroy$)
             ).subscribe(query => {
                   this.barcodeMatchMode.set('contains');
                   this.searchBarcodeQuery.set(query.trim());
@@ -164,24 +173,55 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
       }
 
       ngOnDestroy(): void {
+            if (this.treeViewport?.nativeElement) {
+                  this.treeState.scrollTop.set(this.treeViewport.nativeElement.scrollTop);
+            }
+            this.destroy$.next();
+            this.destroy$.complete();
             this.searchNameSubject.complete();
             this.searchBarcodeSubject.complete();
       }
 
-      loadTreeData(preserveExpansion: boolean = false): void {
-            const expansionState = preserveExpansion ? this.captureExpansionState() : null;
-
-            this.isLoading.set(true);
+      loadTreeData(forceRefresh: boolean = false): void {
             this.errorMessage.set(null);
+
+            // Fast path: reuse cached skeleton + live catalog products with zero loading flash.
+            if (!forceRefresh && this.treeState.hasSkeleton()) {
+                  if (!this.catalogStore.isLoaded() && this.treeData().length === 0) {
+                        this.isLoading.set(true);
+                  }
+
+                  this.catalogStore.loadCatalog().pipe(takeUntil(this.destroy$)).subscribe({
+                        next: () => {
+                              const populated = this.populateTreeWithCatalogProducts(this.treeState.skeleton());
+                              this.treeData.set(this.treeState.applyExpansionState(populated));
+                              this.isLoading.set(false);
+                              this.restoreScrollPosition();
+                        },
+                        error: (err: any) => {
+                              console.error('Failed to load product catalog for tree', err);
+                              this.errorMessage.set('فشل تحميل شجرة المنتجات. يرجى المحاولة مرة أخرى.');
+                              this.isLoading.set(false);
+                        }
+                  });
+                  return;
+            }
+
+            if (this.treeData().length === 0) {
+                  this.isLoading.set(true);
+            }
+
             forkJoin({
                   skeleton: this.productApiService.getHierarchySkeleton(),
                   catalog: this.catalogStore.loadCatalog()
-            }).subscribe({
+            }).pipe(takeUntil(this.destroy$)).subscribe({
                   next: ({ skeleton }) => {
                         const rawTree: CategoryNode[] = skeleton?.tree || [];
+                        this.treeState.setSkeleton(rawTree);
                         const populated = this.populateTreeWithCatalogProducts(rawTree);
-                        this.treeData.set(expansionState ? this.applyExpansionState(populated, expansionState) : populated);
+                        this.treeData.set(this.treeState.applyExpansionState(populated));
                         this.isLoading.set(false);
+                        this.restoreScrollPosition();
                   },
                   error: (err: any) => {
                         console.error('Failed to load product tree data', err);
@@ -189,6 +229,23 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                         this.isLoading.set(false);
                   }
             });
+      }
+
+      private restoreScrollPosition(): void {
+            const savedScrollTop = this.treeState.scrollTop();
+            if (savedScrollTop <= 0) return;
+
+            const applyScroll = () => {
+                  if (this.treeViewport?.nativeElement) {
+                        this.treeViewport.nativeElement.scrollTop = savedScrollTop;
+                  }
+            };
+
+            if (typeof requestAnimationFrame === 'function') {
+                  requestAnimationFrame(() => requestAnimationFrame(applyScroll));
+            } else {
+                  setTimeout(applyScroll, 0);
+            }
       }
 
       private populateTreeWithCatalogProducts(tree: CategoryNode[]): CategoryNode[] {
@@ -327,48 +384,6 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                   type: (p.type as ProductType) || 'STANDARD',
                   status: (p.status as ProductStatus) || 'active'
             };
-      }
-
-      /** Snapshot of the current expansion state, keyed by node tier + id. */
-      private captureExpansionState(): Map<string, boolean> {
-            const state = new Map<string, boolean>();
-
-            for (const category of this.treeData()) {
-                  state.set(`category:${this.nodeKey(category.id)}`, !!category.expanded);
-
-                  for (const brand of category.brands || []) {
-                        state.set(`brand:${this.nodeKey(brand.id)}`, !!brand.expanded);
-                        for (const group of brand.groups || []) {
-                              state.set(`group:${this.nodeKey(group.id)}`, !!group.expanded);
-                        }
-                  }
-
-                  for (const group of category.directGroups || []) {
-                        state.set(`group:${this.nodeKey(group.id)}`, !!group.expanded);
-                  }
-            }
-
-            return state;
-      }
-
-      /** Re-applies a previously captured expansion state to a freshly loaded tree. */
-      private applyExpansionState(tree: CategoryNode[], state: Map<string, boolean>): CategoryNode[] {
-            return tree.map(category => ({
-                  ...category,
-                  expanded: state.get(`category:${this.nodeKey(category.id)}`) ?? !!category.expanded,
-                  brands: (category.brands || []).map(brand => ({
-                        ...brand,
-                        expanded: state.get(`brand:${this.nodeKey(brand.id)}`) ?? !!brand.expanded,
-                        groups: (brand.groups || []).map(group => ({
-                              ...group,
-                              expanded: state.get(`group:${this.nodeKey(group.id)}`) ?? !!group.expanded
-                        }))
-                  })),
-                  directGroups: (category.directGroups || []).map(group => ({
-                        ...group,
-                        expanded: state.get(`group:${this.nodeKey(group.id)}`) ?? !!group.expanded
-                  }))
-            }));
       }
 
       // Sidebar toggle
@@ -529,20 +544,24 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
       // Node toggle handlers
       toggleCategory(category: CategoryNode, event?: Event): void {
             if (event) event.stopPropagation();
+            const nextExpanded = !category.expanded;
+            this.treeState.setNodeExpanded('category', category.id, nextExpanded);
             this.treeData.update(tree =>
-                  tree.map(c => (c.id === category.id ? { ...c, expanded: !c.expanded } : c))
+                  tree.map(c => (c.id === category.id ? { ...c, expanded: nextExpanded } : c))
             );
       }
 
       toggleBrand(category: CategoryNode, brand: BrandNode, event?: Event): void {
             if (event) event.stopPropagation();
+            const nextExpanded = !brand.expanded;
+            this.treeState.setNodeExpanded('brand', brand.id, nextExpanded);
             this.treeData.update(tree =>
                   tree.map(c => {
                         if (c.id !== category.id) return c;
                         return {
                               ...c,
                               brands: (c.brands || []).map(b =>
-                                    b.id === brand.id ? { ...b, expanded: !b.expanded } : b
+                                    b.id === brand.id ? { ...b, expanded: nextExpanded } : b
                               )
                         };
                   })
@@ -551,6 +570,8 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
       toggleGroup(category: CategoryNode, brand: BrandNode | null, group: ProductGroupNode, event?: Event): void {
             if (event) event.stopPropagation();
+            const nextExpanded = !group.expanded;
+            this.treeState.setNodeExpanded('group', group.id, nextExpanded);
             this.treeData.update(tree =>
                   tree.map(c => {
                         if (c.id !== category.id) return c;
@@ -563,7 +584,7 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                                           return {
                                                 ...b,
                                                 groups: (b.groups || []).map(g =>
-                                                      g.id === group.id ? { ...g, expanded: !g.expanded } : g
+                                                      g.id === group.id ? { ...g, expanded: nextExpanded } : g
                                                 )
                                           };
                                     })
@@ -572,7 +593,7 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                               return {
                                     ...c,
                                     directGroups: (c.directGroups || []).map(g =>
-                                          g.id === group.id ? { ...g, expanded: !g.expanded } : g
+                                          g.id === group.id ? { ...g, expanded: nextExpanded } : g
                                     )
                               };
                         }
@@ -582,33 +603,13 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
       // Expand / Collapse All
       expandAll(): void {
-            this.treeData.update(tree =>
-                  tree.map(c => ({
-                        ...c,
-                        expanded: true,
-                        brands: (c.brands || []).map(b => ({
-                              ...b,
-                              expanded: true,
-                              groups: (b.groups || []).map(g => ({ ...g, expanded: true }))
-                        })),
-                        directGroups: (c.directGroups || []).map(g => ({ ...g, expanded: true }))
-                  }))
-            );
+            this.treeState.expandAll(this.treeData());
+            this.treeData.update(tree => this.treeState.applyExpansionState(tree));
       }
 
       collapseAll(): void {
-            this.treeData.update(tree =>
-                  tree.map(c => ({
-                        ...c,
-                        expanded: false,
-                        brands: (c.brands || []).map(b => ({
-                              ...b,
-                              expanded: false,
-                              groups: (b.groups || []).map(g => ({ ...g, expanded: false }))
-                        })),
-                        directGroups: (c.directGroups || []).map(g => ({ ...g, expanded: false }))
-                  }))
-            );
+            this.treeState.collapseAll();
+            this.treeData.update(tree => this.treeState.applyExpansionState(tree));
       }
 
       // Search & Filters controls
@@ -735,7 +736,11 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
             );
       }
 
-      // Create Product from Node Actions
+      // Create Product from Top Bar & Node Actions
+      onCreateProduct(): void {
+            this.navigateToManageProduct();
+      }
+
       onCreateProductFromBrand(category: CategoryNode, brand: BrandNode, event?: Event): void {
             if (event) event.stopPropagation();
 
@@ -747,7 +752,10 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                   queryParams['brandId'] = brand.id;
             }
 
-            this.router.navigate(['/pos/product/manage'], { queryParams });
+            this.navigateToManageProduct(undefined, queryParams, {
+                  categoryId: category?.id,
+                  brandId: brand?.id
+            });
       }
 
       onCreateProductFromGroup(
@@ -769,16 +777,49 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                   queryParams['productGroupId'] = group.id;
             }
 
-            this.router.navigate(['/pos/product/manage'], { queryParams });
+            this.navigateToManageProduct(undefined, queryParams, {
+                  categoryId: category?.id,
+                  brandId: brand?.id ?? null,
+                  productGroupId: group?.id
+            });
       }
 
       // Row Actions
       onViewProduct(product: TreeProductItem): void {
-            this.router.navigate(['/pos/product/manage', product.id]);
+            this.navigateToManageProduct(product.id, {}, {
+                  productGroupId: product.productGroupId
+            });
       }
 
       onEditProduct(product: TreeProductItem): void {
-            this.router.navigate(['/pos/product/manage', product.id]);
+            this.navigateToManageProduct(product.id, {}, {
+                  productGroupId: product.productGroupId
+            });
+      }
+
+      private navigateToManageProduct(
+            productId?: number | string,
+            queryParams: Record<string, any> = {},
+            targetBranch?: ProductHierarchyTarget
+      ): void {
+            if (this.treeViewport?.nativeElement) {
+                  this.treeState.scrollTop.set(this.treeViewport.nativeElement.scrollTop);
+            }
+
+            if (targetBranch) {
+                  this.treeState.expandBranch(targetBranch);
+            }
+
+            const commands = productId != null
+                  ? ['/pos/product/manage', productId]
+                  : ['/pos/product/manage'];
+
+            this.router.navigate(commands, {
+                  queryParams: {
+                        ...queryParams,
+                        returnTo: 'tree'
+                  }
+            });
       }
 
       onDeleteProduct(product: TreeProductItem, group: ProductGroupNode, event?: Event): void {
@@ -973,7 +1014,8 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
       openCreateBrand(category: CategoryNode, event?: Event): void {
             if (event) event.stopPropagation();
-            category.expanded = true;
+            this.treeState.setNodeExpanded('category', category.id, true);
+            this.treeData.update(tree => this.treeState.applyExpansionState(tree));
 
             this.openCreateDialog({
                   type: 'brand',
@@ -987,8 +1029,11 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
       openCreateGroup(category: CategoryNode, brand: BrandNode | null, event?: Event): void {
             if (event) event.stopPropagation();
-            category.expanded = true;
-            if (brand) brand.expanded = true;
+            this.treeState.setNodeExpanded('category', category.id, true);
+            if (brand) {
+                  this.treeState.setNodeExpanded('brand', brand.id, true);
+            }
+            this.treeData.update(tree => this.treeState.applyExpansionState(tree));
 
             const siblingNames = (brand ? brand.groups || [] : category.directGroups || []).map(g => g.name);
 
@@ -1051,7 +1096,6 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
             this.executeCreate(target, trimmedName).subscribe({
                   next: (createdNode: any) => {
                         this.nodeActionKey.set(null);
-                        this.catalogStore.invalidate();
                         this.applyCreatedNode(target, createdNode, trimmedName);
                         this.closeCreateDialog(true);
                         this.notificationService.success(
@@ -1084,26 +1128,48 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
       }
 
       private applyCreatedNode(target: CreateNodeTarget, createdNode: any, name: string): void {
+            const newId = createdNode?.id ?? Date.now();
+            const isPriceUnified = this.createIsPriceUnified();
+
             if (target.type === 'category') {
+                  this.treeState.setNodeExpanded('category', newId, true);
                   const newCategory: CategoryNode = {
-                        id: createdNode?.id ?? Date.now(),
+                        id: newId,
                         code: createdNode?.code ?? '',
                         name: createdNode?.name ?? name,
                         brands: [],
                         directGroups: [],
                         expanded: true
                   };
-                  this.treeData.update(tree => [newCategory, ...tree]);
+                  const updater = (tree: CategoryNode[]) => [newCategory, ...tree];
+                  this.treeState.updateSkeleton(updater);
+                  this.treeData.update(updater);
                   return;
             }
 
-            this.treeData.update(tree =>
+            if (target.type === 'brand') {
+                  this.treeState.setNodeExpanded('category', target.parentId!, true);
+                  this.treeState.setNodeExpanded('brand', newId, true);
+            } else if (target.brand) {
+                  this.treeState.expandBranch({
+                        categoryId: target.category?.id,
+                        brandId: target.brand.id,
+                        productGroupId: newId
+                  });
+            } else {
+                  this.treeState.expandBranch({
+                        categoryId: target.parentId!,
+                        productGroupId: newId
+                  });
+            }
+
+            const updater = (tree: CategoryNode[]) =>
                   tree.map(category => {
                         if (target.type === 'brand') {
                               if (category.id !== target.parentId) return category;
 
                               const newBrand: BrandNode = {
-                                    id: createdNode?.id ?? Date.now(),
+                                    id: newId,
                                     code: createdNode?.code ?? '',
                                     name: createdNode?.name ?? name,
                                     categoryId: category.id,
@@ -1129,12 +1195,12 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                                           if (brand.id !== target.brand!.id) return brand;
 
                                           const newGroup: ProductGroupNode = {
-                                                id: createdNode?.id ?? Date.now(),
+                                                id: newId,
                                                 code: createdNode?.code ?? '',
                                                 name: createdNode?.name ?? name,
                                                 categoryId: category.id,
                                                 brandId: brand.id,
-                                                isPriceUnified: this.createIsPriceUnified(),
+                                                isPriceUnified,
                                                 products: [],
                                                 expanded: true
                                           };
@@ -1150,12 +1216,12 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                               if (category.id !== target.parentId) return category;
 
                               const newGroup: ProductGroupNode = {
-                                    id: createdNode?.id ?? Date.now(),
+                                    id: newId,
                                     code: createdNode?.code ?? '',
                                     name: createdNode?.name ?? name,
                                     categoryId: category.id,
                                     brandId: null,
-                                    isPriceUnified: this.createIsPriceUnified(),
+                                    isPriceUnified,
                                     products: [],
                                     expanded: true
                               };
@@ -1166,8 +1232,10 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                                     directGroups: [...(category.directGroups || []), newGroup]
                               };
                         }
-                  })
-            );
+                  });
+
+            this.treeState.updateSkeleton(updater);
+            this.treeData.update(updater);
       }
 
       /* ============================= */
@@ -1271,7 +1339,6 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
             this.renameNode(target, trimmedName).subscribe({
                   next: () => {
                         this.nodeActionKey.set(null);
-                        this.catalogStore.invalidate();
                         this.applyRenamedNode(target, trimmedName);
                         this.closeRenameDialog(true);
                         this.notificationService.success(
@@ -1300,7 +1367,7 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
       /** Applies the new name locally so the tree reflects it without a full reload. */
       private applyRenamedNode(target: TreeNodeActionTarget, newName: string): void {
-            this.treeData.update(tree =>
+            const updater = (tree: CategoryNode[]) =>
                   tree.map(category => {
                         if (target.type === 'category') {
                               return category.id === target.id ? { ...category, name: newName } : category;
@@ -1327,8 +1394,10 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                                     group.id === target.id ? { ...group, name: newName } : group
                               )
                         };
-                  })
-            );
+                  });
+
+            this.treeState.updateSkeleton(updater);
+            this.treeData.update(updater);
       }
 
       /* ============================= */
@@ -1393,7 +1462,6 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
             this.deleteNode(target).subscribe({
                   next: () => {
                         this.nodeActionKey.set(null);
-                        this.catalogStore.invalidate();
                         this.removeNodeFromTree(target);
                         this.notificationService.success(
                               `تم حذف ${this.nodeTypeLabels[target.type]} "${target.name}" بنجاح`
@@ -1424,7 +1492,8 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
       /** Removes the deleted node from the local tree (only childless nodes can reach this point). */
       private removeNodeFromTree(target: TreeNodeActionTarget): void {
-            this.treeData.update(tree => {
+            this.treeState.setNodeExpanded(target.type, target.id, false);
+            const updater = (tree: CategoryNode[]) => {
                   if (target.type === 'category') {
                         return tree.filter(category => category.id !== target.id);
                   }
@@ -1446,7 +1515,10 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                               directGroups: (category.directGroups || []).filter(group => group.id !== target.id)
                         };
                   });
-            });
+            };
+
+            this.treeState.updateSkeleton(updater);
+            this.treeData.update(updater);
       }
 
       /** Extracts the backend (or network) error message, falling back to a localized default. */
@@ -1765,7 +1837,6 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
             this.productApiService.setGroupPriceUnification(group.id, nextValue).subscribe({
                   next: () => {
                         this.nodeActionKey.set(null);
-                        this.catalogStore.invalidate();
                         this.applyGroupPriceUnification(group.id, nextValue);
                         this.notificationService.success(
                               `${nextValue ? 'تم تفعيل' : 'تم إلغاء'} السعر الموحد لمجموعة "${group.name}". لم يتم تعديل الأسعار الحالية.`
@@ -1782,7 +1853,7 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
 
       /** Flags the group locally so the badge / toggle reflect the new state without a full reload. */
       private applyGroupPriceUnification(groupId: number | string, isPriceUnified: boolean): void {
-            this.treeData.update(tree =>
+            const updater = (tree: CategoryNode[]) =>
                   tree.map(category => ({
                         ...category,
                         brands: (category.brands || []).map(brand => ({
@@ -1794,8 +1865,10 @@ export class ProductTreeViewComponent implements OnInit, OnDestroy {
                         directGroups: (category.directGroups || []).map(group =>
                               group.id === groupId ? { ...group, isPriceUnified } : group
                         )
-                  }))
-            );
+                  }));
+
+            this.treeState.updateSkeleton(updater);
+            this.treeData.update(updater);
       }
 
       toggleMenu(productId: number | string, event: Event): void {

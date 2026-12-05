@@ -10,14 +10,15 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
-import { Router, RouterModule, ActivatedRoute } from '@angular/router';
-import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Router, RouterModule, ActivatedRoute, ParamMap } from '@angular/router';
+import { Subject, combineLatest, takeUntil, distinctUntilChanged } from 'rxjs';
 import { SidebarComponent } from '../../../../../shared/components/sidebar/sidebar.component';
 import { ProductManageStateService } from '../../services/product-manage-state.service';
 import { FloatingDropdownComponent } from '../../../../../shared/components/floating-dropdown/floating-dropdown.component';
 import { ProductSearchPopupComponent } from '../../../../../shared/components/product-search-popup/product-search-popup.component';
 import type { NamedEntity, ProductAttributeOption, ProductListItemDto, BrandTreeNodeDto, ProductGroupTreeNodeDto } from '../../models/product.models';
 import { ProductApiService } from '../../services/product-api.service';
+import { ProductTreeStateService } from '../../services/product-tree-state.service';
 import { NotificationService } from '../../../../../shared/services/notification.service';
 import { ProductCatalogStore } from '../../../../../core/products/services/product-catalog.store';
 
@@ -57,11 +58,13 @@ const SELLING_PRICE_EPSILON = 0.004;
 export class ManageProductComponent implements OnInit, OnDestroy {
       private readonly state = inject(ProductManageStateService);
       private readonly api = inject(ProductApiService);
+      private readonly treeState = inject(ProductTreeStateService);
       private readonly catalogStore = inject(ProductCatalogStore);
       private readonly router = inject(Router);
       private readonly route = inject(ActivatedRoute);
       private readonly notifications = inject(NotificationService);
       private readonly destroy$ = new Subject<void>();
+      private readonly formDestroy$ = new Subject<void>();
 
       activeTab: 'basic' | 'composition' = 'basic';
       sidebarVisible = signal(false);
@@ -107,6 +110,9 @@ export class ManageProductComponent implements OnInit, OnDestroy {
       readonly unifiedPricePrompt = signal<UnifiedPricePromptState | null>(null);
       /** True while the group price summary is being fetched. */
       readonly isPricePromptBusy = signal(false);
+
+      /** Tracks where the user opened this page from ('tree' vs main 'list') so Cancel/Back/Save returns there. */
+      private readonly returnTarget = signal<'tree' | 'list'>('list');
 
       /** Anchored selling price warning states tracked per barcode row index. */
       readonly priceWarningStates = signal<Map<number, BarcodePriceWarningState>>(new Map());
@@ -168,24 +174,52 @@ export class ManageProductComponent implements OnInit, OnDestroy {
       }
 
       ngOnInit(): void {
-            this.state.initialize();
-            this.priceWarningStates.set(new Map());
-            this.state.productForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
-                  this.state.onFormValueChanged();
-                  this.checkPriceWarningsLive();
+            combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
+                  distinctUntilChanged(([prevP, prevQ], [nextP, nextQ]) =>
+                        prevP.get('id') === nextP.get('id') &&
+                        prevQ.get('returnTo') === nextQ.get('returnTo') &&
+                        prevQ.get('categoryId') === nextQ.get('categoryId') &&
+                        prevQ.get('brandId') === nextQ.get('brandId') &&
+                        prevQ.get('productGroupId') === nextQ.get('productGroupId')
+                  ),
+                  takeUntil(this.destroy$)
+            ).subscribe(([paramMap, queryParamMap]) => {
+                  this.resetFormLifecycle();
+                  this.resolveEditMode(paramMap, queryParamMap);
             });
-            this.resolveEditMode();
       }
 
       ngOnDestroy(): void {
+            this.state.cancelPendingLoads();
+            this.formDestroy$.next();
+            this.formDestroy$.complete();
             this.destroy$.next();
             this.destroy$.complete();
       }
 
-      private resolveEditMode(): void {
-            const idParam = this.route.snapshot.paramMap.get('id');
+      private resetFormLifecycle(): void {
+            this.formDestroy$.next();
+            this.state.initialize();
+            this.activeTab = 'basic';
+            this.unifiedPricePrompt.set(null);
+            this.priceWarningStates.set(new Map());
+            this.state.productForm.valueChanges.pipe(
+                  takeUntil(this.formDestroy$),
+                  takeUntil(this.destroy$)
+            ).subscribe(() => {
+                  this.state.onFormValueChanged();
+                  this.checkPriceWarningsLive();
+            });
+      }
+
+      private resolveEditMode(
+            paramMap: ParamMap = this.route.snapshot.paramMap,
+            queryParams: ParamMap = this.route.snapshot.queryParamMap
+      ): void {
+            this.returnTarget.set(queryParams.get('returnTo') === 'tree' ? 'tree' : 'list');
+
+            const idParam = paramMap.get('id');
             if (!idParam) {
-                  const queryParams = this.route.snapshot.queryParamMap;
                   const categoryId = queryParams.get('categoryId') ? Number(queryParams.get('categoryId')) : null;
                   const brandId = queryParams.get('brandId') ? Number(queryParams.get('brandId')) : null;
                   const productGroupId = queryParams.get('productGroupId') ? Number(queryParams.get('productGroupId')) : null;
@@ -200,6 +234,10 @@ export class ManageProductComponent implements OnInit, OnDestroy {
             const id = Number(idParam);
             if (isNaN(id)) return;
             this.state.resolveEditMode(id);
+      }
+
+      private getReturnRoute(): string[] {
+            return this.returnTarget() === 'tree' ? ['/pos/products/tree'] : ['/pos/products'];
       }
 
       onToggleSidebar(): void {
@@ -467,11 +505,13 @@ export class ManageProductComponent implements OnInit, OnDestroy {
       onCancel(): void {
             this.unifiedPricePrompt.set(null);
             this.priceWarningStates.set(new Map());
-            this.router.navigate(['/pos/products']);
+            this.router.navigate(this.getReturnRoute(), {
+                  replaceUrl: this.returnTarget() === 'tree'
+            });
       }
 
       onSave(): void {
-            if (this.isPricePromptBusy()) return;
+            if (this.isSaving() || this.isPricePromptBusy()) return;
 
             if (!this.validateSellingPrices()) {
                   return;
@@ -791,7 +831,19 @@ export class ManageProductComponent implements OnInit, OnDestroy {
                               this.state.initialSellingPrice.set(savedPrice);
                         }
 
-                        if (isCreating) {
+                        if (this.returnTarget() === 'tree') {
+                              this.treeState.expandBranch({
+                                    categoryId: payload.categoryId,
+                                    brandId: this.state.selectedBrandId(),
+                                    productGroupId: payload.productGroupId
+                              });
+                              const message = isCreating
+                                    ? 'تم حفظ المنتج بنجاح'
+                                    : (propagateGroupSellingPrice ? 'تم توحيد سعر البيع لجميع منتجات المجموعة' : 'تم تحديث المنتج بنجاح');
+                              this.router.navigate(['/pos/products/tree'], { replaceUrl: true }).then(() => {
+                                    this.notifications.success(message);
+                              });
+                        } else if (isCreating) {
                               // Navigate immediately to product list, then show the toast
                               // The toast is rendered at the app root level so it persists across navigation
                               this.router.navigate(['/pos/products']).then(() => {
@@ -800,7 +852,10 @@ export class ManageProductComponent implements OnInit, OnDestroy {
                         } else if (propagateGroupSellingPrice) {
                               this.notifications.success('تم توحيد سعر البيع لجميع منتجات المجموعة');
                         }
-                        // In edit mode, saveSuccess signal handles inline feedback
+                        // In list-origin edit mode, saveSuccess signal handles inline feedback
+                  },
+                  error: () => {
+                        // saveError signal is already populated by ProductManageStateService.saveProduct()
                   }
             });
       }
