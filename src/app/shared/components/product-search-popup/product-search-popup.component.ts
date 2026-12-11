@@ -1,10 +1,15 @@
 import {
   Component, Input, Output, EventEmitter, ElementRef, ViewChild,
-  HostListener, OnChanges, SimpleChanges, inject, ChangeDetectionStrategy, ChangeDetectorRef
+  HostListener, OnChanges, OnDestroy, SimpleChanges, inject, ChangeDetectionStrategy, ChangeDetectorRef, NgZone
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductSearchService, ProductSearchFilters, StockFilter, SharedProduct } from '../../services/product-search.service';
+
+const PRICE_FORMATTER = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
 
 @Component({
   selector: 'app-product-search-popup',
@@ -14,17 +19,25 @@ import { ProductSearchService, ProductSearchFilters, StockFilter, SharedProduct 
   styleUrl: './product-search-popup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductSearchPopupComponent<T extends SharedProduct> implements OnChanges {
+export class ProductSearchPopupComponent<T extends SharedProduct> implements OnChanges, OnDestroy {
   private searchService = inject(ProductSearchService);
   private cdr = inject(ChangeDetectorRef);
+  private ngZone = inject(NgZone);
+
+  readonly rowHeight = 38;
+  private readonly headerHeight = 33;
+  private readonly viewportFallbackHeight = 320;
+  private readonly overscanRows = 6;
 
   @Input() isOpen = false;
+  @Input() loading = false;
+
   private _products: T[] = [];
   @Input()
   set products(value: T[]) {
     this._products = value ?? [];
-    if (this.isOpen) {
-      this.applyFilter();
+    if (this._products.length > 0) {
+      this.searchService.warmIndex(this._products);
     }
   }
   get products(): T[] {
@@ -41,7 +54,24 @@ export class ProductSearchPopupComponent<T extends SharedProduct> implements OnC
 
   @ViewChild('popupPanel') popupPanel?: ElementRef<HTMLElement>;
   @ViewChild('popupSearchInput') popupSearchInput?: ElementRef<HTMLInputElement>;
-  @ViewChild('resultsBody') resultsBody?: ElementRef<HTMLElement>;
+
+  private resultsBodyEl: HTMLElement | null = null;
+  private focusTimerId: ReturnType<typeof setTimeout> | null = null;
+
+  @ViewChild('resultsBody')
+  set resultsBody(ref: ElementRef<HTMLElement> | undefined) {
+    const nextEl = ref?.nativeElement ?? null;
+    if (this.resultsBodyEl === nextEl) return;
+
+    this.detachScrollListener();
+    this.resultsBodyEl = nextEl;
+
+    if (nextEl) {
+      this.ngZone.runOutsideAngular(() => {
+        nextEl.addEventListener('scroll', this.onResultsScroll, { passive: true });
+      });
+    }
+  }
 
   query = '';
   advancedOpen = false;
@@ -52,36 +82,61 @@ export class ProductSearchPopupComponent<T extends SharedProduct> implements OnC
   advStockStatus: StockFilter = 'all';
 
   filteredProducts: T[] = [];
+  visibleProducts: T[] = [];
+  visibleStartIndex = 0;
+  visibleEndIndex = 0;
+  topSpacerHeight = 0;
+  bottomSpacerHeight = 0;
   highlightedIndex = 0;
-  overlayStyle: Record<string, string> = {};
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['initialQuery'] && this.isOpen) {
-      this.query = this.initialQuery;
-      this.applyFilter();
+    if (changes['isOpen'] && !this.isOpen) {
+      this.clearPendingFocus();
+      this.detachScrollListener();
+      return;
     }
+
+    if (!this.isOpen) {
+      return;
+    }
+
+    let shouldFilter = false;
+    let resetScroll = false;
+
     if (changes['isOpen'] && this.isOpen) {
       this.query = this.initialQuery;
       this.highlightedIndex = 0;
-      this.applyFilter();
-      setTimeout(() => {
-        this.positionOverlay();
-        this.popupSearchInput?.nativeElement?.focus();
-        this.popupSearchInput?.nativeElement?.select();
-      }, 0);
+      shouldFilter = true;
+      resetScroll = true;
+      this.scheduleInputFocus();
+    } else {
+      if (changes['initialQuery']) {
+        this.query = this.initialQuery;
+        shouldFilter = true;
+        resetScroll = true;
+      }
+      if (changes['products']) {
+        shouldFilter = true;
+      }
     }
-    if (changes['products'] && this.isOpen) {
-      this.applyFilter();
+
+    if (shouldFilter) {
+      this.applyFilter(resetScroll);
     }
   }
 
+  ngOnDestroy(): void {
+    this.clearPendingFocus();
+    this.detachScrollListener();
+  }
+
   onQueryChange(): void {
-    this.applyFilter();
+    this.applyFilter(true);
   }
 
   clearQuery(): void {
     this.query = '';
-    this.applyFilter();
+    this.applyFilter(true);
     this.popupSearchInput?.nativeElement?.focus();
   }
 
@@ -91,15 +146,14 @@ export class ProductSearchPopupComponent<T extends SharedProduct> implements OnC
     this.advPriceMin = null;
     this.advPriceMax = null;
     this.advStockStatus = 'all';
-    this.applyFilter();
+    this.applyFilter(true);
   }
 
   toggleAdvanced(): void {
     this.advancedOpen = !this.advancedOpen;
-    setTimeout(() => this.positionOverlay(), 0);
   }
 
-  applyFilter(): void {
+  applyFilter(resetScroll: boolean = true): void {
     const filters: ProductSearchFilters = {
       query: this.query,
       name: this.advName,
@@ -108,8 +162,17 @@ export class ProductSearchPopupComponent<T extends SharedProduct> implements OnC
       priceMax: this.advPriceMax,
       stockStatus: this.advStockStatus
     };
+
     this.filteredProducts = this.searchService.filterProducts(this.products, filters);
     this.highlightedIndex = this.filteredProducts.length > 0 ? 0 : -1;
+
+    if (resetScroll && this.resultsBodyEl) {
+      this.resultsBodyEl.scrollTop = 0;
+    }
+
+    const scrollTop = resetScroll ? 0 : (this.resultsBodyEl?.scrollTop ?? 0);
+    const viewportHeight = this.resultsBodyEl?.clientHeight || this.viewportFallbackHeight;
+    this.computeVisibleWindow(scrollTop, viewportHeight, true);
     this.cdr.markForCheck();
   }
 
@@ -155,18 +218,12 @@ export class ProductSearchPopupComponent<T extends SharedProduct> implements OnC
     }
   }
 
-  @HostListener('window:resize')
-  onWindowResize(): void {
-    if (this.isOpen) this.positionOverlay();
-  }
-
-  @HostListener('window:scroll')
-  onWindowScroll(): void {
-    if (this.isOpen) this.positionOverlay();
-  }
-
   isHighlighted(index: number): boolean {
     return index === this.highlightedIndex;
+  }
+
+  formatPrice(price: number | null | undefined): string {
+    return PRICE_FORMATTER.format(Number(price) || 0);
   }
 
   trackByProductId(_index: number, product: T): number {
@@ -176,36 +233,102 @@ export class ProductSearchPopupComponent<T extends SharedProduct> implements OnC
   private moveHighlight(delta: number): void {
     if (this.filteredProducts.length === 0) return;
     this.highlightedIndex = (this.highlightedIndex + delta + this.filteredProducts.length) % this.filteredProducts.length;
-    this.cdr.markForCheck();
     this.scrollHighlightedIntoView();
+    this.cdr.markForCheck();
   }
 
   private scrollHighlightedIntoView(): void {
-    setTimeout(() => {
-      const row = this.resultsBody?.nativeElement?.querySelector('.psp-row.highlighted') as HTMLElement | null;
-      row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const container = this.resultsBodyEl;
+    if (!container || this.highlightedIndex < 0) return;
+
+    const viewportHeight = container.clientHeight || this.viewportFallbackHeight;
+    const bodyViewportHeight = Math.max(this.rowHeight, viewportHeight - this.headerHeight);
+    const rowTop = this.highlightedIndex * this.rowHeight;
+    const rowBottom = rowTop + this.rowHeight;
+    const visibleTop = container.scrollTop;
+    const visibleBottom = visibleTop + bodyViewportHeight;
+
+    let nextScrollTop = container.scrollTop;
+    if (rowTop < visibleTop) {
+      nextScrollTop = rowTop;
+      container.scrollTop = nextScrollTop;
+    } else if (rowBottom > visibleBottom) {
+      nextScrollTop = rowBottom - bodyViewportHeight;
+      container.scrollTop = nextScrollTop;
+    }
+
+    this.computeVisibleWindow(nextScrollTop, viewportHeight);
+  }
+
+  private readonly onResultsScroll = (): void => {
+    const container = this.resultsBodyEl;
+    if (!container) return;
+
+    const changed = this.computeVisibleWindow(
+      container.scrollTop,
+      container.clientHeight || this.viewportFallbackHeight
+    );
+    if (changed) {
+      this.cdr.detectChanges();
+    }
+  };
+
+  private computeVisibleWindow(scrollTop: number, viewportHeight: number, force: boolean = false): boolean {
+    const total = this.filteredProducts.length;
+    if (total === 0) {
+      const hadItems = this.visibleProducts.length > 0 || this.topSpacerHeight !== 0 || this.bottomSpacerHeight !== 0;
+      this.visibleStartIndex = 0;
+      this.visibleEndIndex = 0;
+      this.visibleProducts = [];
+      this.topSpacerHeight = 0;
+      this.bottomSpacerHeight = 0;
+      return force || hadItems;
+    }
+
+    const bodyViewportHeight = Math.max(this.rowHeight, viewportHeight - this.headerHeight);
+    const rawStart = Math.floor(Math.max(0, scrollTop) / this.rowHeight);
+    const visibleRowCount = Math.ceil(bodyViewportHeight / this.rowHeight);
+
+    const start = Math.max(0, rawStart - this.overscanRows);
+    const end = Math.min(total, rawStart + visibleRowCount + this.overscanRows);
+
+    if (!force && start === this.visibleStartIndex && end === this.visibleEndIndex) {
+      return false;
+    }
+
+    this.visibleStartIndex = start;
+    this.visibleEndIndex = end;
+    this.visibleProducts = this.filteredProducts.slice(start, end);
+    this.topSpacerHeight = start * this.rowHeight;
+    this.bottomSpacerHeight = (total - end) * this.rowHeight;
+    return true;
+  }
+
+  private scheduleInputFocus(): void {
+    this.clearPendingFocus();
+    this.ngZone.runOutsideAngular(() => {
+      this.focusTimerId = setTimeout(() => {
+        this.focusTimerId = null;
+        const input = this.popupSearchInput?.nativeElement;
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      }, 0);
     });
   }
 
-  private positionOverlay(): void {
-    const panelEl = this.popupPanel?.nativeElement;
-    const pad = 12;
-    const width = Math.min(600, window.innerWidth - pad * 2);
-    const panelHeight = panelEl?.offsetHeight || 400;
-    const vh = window.innerHeight;
-    const vw = window.innerWidth;
+  private clearPendingFocus(): void {
+    if (this.focusTimerId !== null) {
+      clearTimeout(this.focusTimerId);
+      this.focusTimerId = null;
+    }
+  }
 
-    // Calculate center positions
-    const top = Math.max(pad, (vh - panelHeight) / 2);
-    const left = Math.max(pad, (vw - width) / 2);
-
-    this.overlayStyle = {
-      top: `${top}px`,
-      left: `${left}px`,
-      width: `${width}px`,
-      maxHeight: `${Math.min(480, vh - pad * 2)}px`
-    };
-
-    this.cdr.detectChanges();
+  private detachScrollListener(): void {
+    if (this.resultsBodyEl) {
+      this.resultsBodyEl.removeEventListener('scroll', this.onResultsScroll);
+      this.resultsBodyEl = null;
+    }
   }
 }

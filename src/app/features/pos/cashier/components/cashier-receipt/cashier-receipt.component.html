@@ -256,9 +256,9 @@
       </div>
 
       <!-- Product Search Popup -->
-      <app-product-search-popup [isOpen]="popupOpen" [products]="products" [trigger]="searchTriggerEl"
-            [initialQuery]="popupInitialQuery" (productSelected)="onPopupProductSelected($event)"
-            (closed)="onPopupClosed()">
+      <app-product-search-popup [isOpen]="popupOpen" [products]="products" [loading]="productsLoading"
+            [trigger]="searchTriggerEl" [initialQuery]="popupInitialQuery"
+            (productSelected)="onPopupProductSelected($event)" (closed)="onPopupClosed()">
       </app-product-search-popup>
 
 </div>

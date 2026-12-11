@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, tap, shareReplay, catchError, map, throwError } from 'rxjs';
+import { Observable, of, tap, shareReplay, catchError, map, throwError, finalize } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { CatalogProduct, CatalogFilterCriteria, StockUpdateItem, StockRestoreItem } from '../models/catalog-product.model';
 import type { ProductManagePayload } from '../../../features/pos/products/models/product.models';
@@ -46,9 +46,11 @@ export class ProductCatalogStore {
 
   // --- Cache Expiration Policy (5 Minutes TTL) ---
   private readonly CACHE_TTL_MS = 5 * 60 * 1000;
+  private inFlightLoad$: Observable<CatalogProduct[]> | null = null;
 
   /**
    * Initializes or refreshes the catalog if cache is expired or forced.
+   * Deduplicates concurrent in-flight requests so /all-products is not fetched twice.
    */
   public loadCatalog(forceRefresh: boolean = false): Observable<CatalogProduct[]> {
     const now = Date.now();
@@ -58,10 +60,14 @@ export class ProductCatalogStore {
       return of(this._products());
     }
 
+    if (!forceRefresh && this.inFlightLoad$) {
+      return this.inFlightLoad$;
+    }
+
     this._isLoading.set(true);
     this._error.set(null);
 
-    return this.http.get<any[]>(`${this.apiUrl}/all-products`).pipe(
+    const request$ = this.http.get<any[]>(`${this.apiUrl}/all-products`).pipe(
       map(dtoList => {
         const mapped = dtoList.map(dto => this.mapDtoToCatalogProduct(dto));
         return this.syncParentStockInCatalog(mapped);
@@ -76,8 +82,16 @@ export class ProductCatalogStore {
         this._isLoading.set(false);
         return throwError(() => err);
       }),
+      finalize(() => {
+        if (this.inFlightLoad$ === request$) {
+          this.inFlightLoad$ = null;
+        }
+      }),
       shareReplay(1)
     );
+
+    this.inFlightLoad$ = request$;
+    return request$;
   }
 
   /**

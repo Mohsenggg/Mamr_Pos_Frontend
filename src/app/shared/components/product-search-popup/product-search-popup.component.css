@@ -3,8 +3,13 @@
   position: fixed;
   inset: 0;
   z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
   background: rgba(15, 23, 42, 0.18);
-  animation: psp-backdrop-in 0.18s ease;
+  animation: psp-backdrop-in 0.12s ease;
 }
 
 @keyframes psp-backdrop-in {
@@ -14,8 +19,10 @@
 
 /* ── Panel ── */
 .psp-panel {
-  position: fixed;
+  position: relative;
   z-index: 210;
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(480px, calc(100vh - 24px));
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -26,7 +33,7 @@
     0 4px 16px rgba(15, 23, 42, 0.08);
   font-family: var(--font-family, 'Tajawal', sans-serif);
   overflow: hidden;
-  animation: psp-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: psp-panel-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
   direction: rtl;
 }
 
@@ -304,7 +311,7 @@
   overflow-y: auto;
   min-height: 120px;
   max-height: 320px;
-  scroll-behavior: smooth;
+  contain: layout style;
 }
 
 .psp-table-wrap::-webkit-scrollbar {
@@ -318,6 +325,7 @@
 
 .psp-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.82rem;
 }
@@ -330,24 +338,41 @@
 }
 
 .psp-table th {
-  padding: 8px 12px;
+  height: 33px;
+  box-sizing: border-box;
+  padding: 0 12px;
   text-align: right;
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--pos-text-secondary, #6b7280);
   border-bottom: 1px solid var(--pos-border, #e5e7eb);
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .psp-table td {
-  padding: 9px 12px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 12px;
   text-align: right;
   color: var(--pos-text-primary, #1f2937);
   border-bottom: 1px solid #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.psp-spacer-row,
+.psp-spacer-row td {
+  height: auto;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
 }
 
 .col-code {
-  width: 90px;
+  width: 105px;
   font-family: monospace;
   font-size: 0.78rem;
   color: var(--pos-text-secondary, #6b7280);
@@ -358,7 +383,7 @@
 }
 
 .col-price {
-  width: 80px;
+  width: 85px;
   font-weight: 700;
   color: var(--pos-primary, #1e3a8a);
   white-space: nowrap;
@@ -380,8 +405,8 @@
 }
 
 .psp-row {
+  height: 38px;
   cursor: pointer;
-  transition: background 0.12s;
 }
 
 .psp-row:hover {

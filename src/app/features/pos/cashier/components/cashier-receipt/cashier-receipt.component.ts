@@ -40,6 +40,7 @@ export class CashierReceiptComponent implements OnInit, OnDestroy {
       @Input() totalQuantity: number = 0;
       @Input() distinctItemsCount: number = 0;
       @Input() products: Product[] = [];
+      @Input() productsLoading: boolean = false;
 
       @Output() previousReceipt = new EventEmitter<void>();
       @Output() nextReceipt = new EventEmitter<void>();

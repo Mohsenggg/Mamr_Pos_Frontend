@@ -60,6 +60,7 @@ export class CashierPageComponent implements OnInit {
       receiptMode = this.state.receiptMode;
       hasStockErrors = this.state.hasStockErrors;
       products = this.state.products;
+      catalogLoading = this.catalogStore.isLoading;
       draftsCount = this.state.draftsCount;
       temporaryReceipts = this.state.temporaryReceipts;
 
