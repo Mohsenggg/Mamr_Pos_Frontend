@@ -1,0 +1,201 @@
+<div class="table-container" [class.is-compact]="compact">
+  <table class="pos-table products-table">
+    <thead>
+      <tr>
+        @if (showCheckbox) {
+          <th class="col-checkbox" aria-label="تحديد"></th>
+        }
+        <th class="col-name">اسم المنتج</th>
+        <th class="col-barcode">الباركود</th>
+        <th class="col-buying">سعر الشراء</th>
+        <th class="col-selling">سعر البيع</th>
+        <th class="col-profit">هامش الربح</th>
+        <th class="col-stock">المخزون</th>
+        <th class="col-actions">الإجراءات</th>
+      </tr>
+    </thead>
+
+    @if (isLoading) {
+      <tbody class="loading-tbody">
+        @for (row of skeletonRows; track row) {
+          <tr>
+            @if (showCheckbox) {
+              <td class="col-checkbox"><div class="skeleton-box skeleton-sm"></div></td>
+            }
+            <td class="col-name"><div class="skeleton-box skeleton-lg"></div></td>
+            <td class="col-barcode"><div class="skeleton-box skeleton-md"></div></td>
+            <td class="col-buying"><div class="skeleton-box skeleton-sm"></div></td>
+            <td class="col-selling"><div class="skeleton-box skeleton-sm"></div></td>
+            <td class="col-profit"><div class="skeleton-box skeleton-md"></div></td>
+            <td class="col-stock"><div class="skeleton-box skeleton-md"></div></td>
+            <td class="col-actions"><div class="skeleton-box skeleton-md"></div></td>
+          </tr>
+        }
+      </tbody>
+    } @else {
+      <tbody>
+        @for (product of products; track product.id) {
+          <tr
+            class="product-row"
+            [class.is-highlighted]="highlightedProductId === product.id"
+            [class.is-selected]="showCheckbox && isSelected(product.id)"
+          >
+            @if (showCheckbox) {
+              <td class="col-checkbox">
+                <input
+                  type="checkbox"
+                  class="row-checkbox"
+                  [checked]="isSelected(product.id)"
+                  (click)="onToggleSelection(product.id, $event)"
+                  [attr.aria-label]="'تحديد ' + product.name"
+                />
+              </td>
+            }
+
+            <td class="col-name">
+              <div class="product-name-cell">
+                <button
+                  type="button"
+                  class="product-name-btn"
+                  (click)="onEdit(product, $event)"
+                  [title]="product.name"
+                >
+                  {{ product.name }}
+                </button>
+                @if (product.type === 'service') {
+                  <span class="pos-badge pos-badge-neutral meta-pill">
+                    <span class="material-icons-outlined meta-icon">miscellaneous_services</span>
+                    خدمة
+                  </span>
+                }
+              </div>
+            </td>
+
+            <td class="col-barcode">
+              @if (product.primaryBarcode) {
+                <div class="barcode-cell">
+                  <button
+                    type="button"
+                    class="barcode-copy-btn"
+                    dir="ltr"
+                    (click)="onCopyBarcode(product.primaryBarcode, $event)"
+                    [title]="'اضغط لنسخ الباركود: ' + product.primaryBarcode"
+                  >
+                    <span class="barcode-value">{{ product.primaryBarcode }}</span>
+                    <span class="material-icons-outlined copy-icon">content_copy</span>
+                  </button>
+
+                  @if (getAliasCount(product) > 0) {
+                    <button
+                      type="button"
+                      class="alias-pill"
+                      dir="ltr"
+                      [title]="getBarcodesTooltip(product)"
+                      (click)="onCopyAllBarcodes(product, $event)"
+                    >
+                      +{{ getAliasCount(product) }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <span class="muted-dash">—</span>
+              }
+            </td>
+
+            <td class="col-buying">
+              @if (product.applicableBuyingPrice > 0) {
+                <span class="price-val buying-val">
+                  {{ product.applicableBuyingPrice | number:'1.2-2' }}
+                  <small class="currency">ج.م</small>
+                </span>
+              } @else {
+                <span class="muted-dash">—</span>
+              }
+            </td>
+
+            <td class="col-selling">
+              <div class="selling-cell">
+                <span class="price-val selling-val">
+                  {{ product.effectiveSellingPrice | number:'1.2-2' }}
+                  <small class="currency">ج.م</small>
+                </span>
+                @if (product.isCustomPrice) {
+                  <span
+                    class="pos-badge pos-badge-primary custom-price-badge"
+                    [title]="'سعر مخصص للفرع — السعر العام: ' + (product.baseSellingPrice | number:'1.2-2') + ' ج.م'"
+                  >
+                    مخصص
+                  </span>
+                }
+              </div>
+            </td>
+
+            <td class="col-profit">
+              @if (getProfitPercentage(product); as pct) {
+                <div class="profit-cell" [class.is-loss]="isLoss(product)">
+                  <span class="profit-pct" dir="ltr">
+                    {{ pct > 0 ? '+' : '' }}{{ pct | number:'1.1-1' }}%
+                  </span>
+                  <span class="profit-amount">
+                    ({{ getProfitAmount(product) | number:'1.2-2' }} ج.م)
+                  </span>
+                </div>
+              } @else {
+                <span class="muted-dash">—</span>
+              }
+            </td>
+
+            <td class="col-stock">
+              @if (product.type === 'service') {
+                <span class="pos-badge pos-badge-neutral">خدمة</span>
+              } @else {
+                <div class="stock-cell">
+                  <span class="stock-qty">{{ formatQuantity(product.stockQuantity) }}</span>
+                  <span class="pos-badge" [class]="getStockBadgeClass(product.stockQuantity)">
+                    {{ getStockLabel(product.stockQuantity) }}
+                  </span>
+                </div>
+              }
+            </td>
+
+            <td class="col-actions">
+              <div class="actions-group">
+                <button
+                  type="button"
+                  class="pos-btn-icon action-edit"
+                  (click)="onEdit(product, $event)"
+                  title="تعديل المنتج"
+                  aria-label="تعديل المنتج"
+                >
+                  <span class="material-icons-outlined">edit</span>
+                </button>
+
+                @if (isAdmin && product.type !== 'service') {
+                  <button
+                    type="button"
+                    class="pos-btn-icon action-stock"
+                    (click)="onAdjustStock(product, $event)"
+                    title="تعديل الرصيد"
+                    aria-label="تعديل الرصيد"
+                  >
+                    <span class="material-icons-outlined">tune</span>
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  class="pos-btn-icon pos-btn-danger action-delete"
+                  (click)="onDelete(product, $event)"
+                  title="حذف المنتج"
+                  aria-label="حذف المنتج"
+                >
+                  <span class="material-icons-outlined">delete_outline</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    }
+  </table>
+</div>

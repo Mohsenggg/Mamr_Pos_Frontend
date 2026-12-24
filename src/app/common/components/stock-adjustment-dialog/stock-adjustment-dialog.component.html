@@ -1,0 +1,199 @@
+@if (dialogOpen() && targetProduct(); as prod) {
+  <div class="pos-modal-backdrop" (click)="onBackdropClick()" role="presentation">
+    <div
+      class="pos-modal stock-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="stock-adjust-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="pos-modal-header">
+        <h3 id="stock-adjust-title" class="pos-modal-title">
+          <span class="material-icons-outlined dialog-icon">tune</span>
+          <span>تعديل رصيد المخزون</span>
+        </h3>
+        <button
+          type="button"
+          class="pos-btn-icon"
+          [disabled]="isSubmitting()"
+          (click)="onClose()"
+          aria-label="إغلاق"
+        >
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </header>
+
+      <form (submit)="onSubmit($event)" novalidate>
+        <div class="pos-modal-body stock-dialog-body">
+          <!-- Product Context Card -->
+          <div class="product-summary-card">
+            <div class="product-summary-main">
+              <div class="product-summary-name">{{ prod.name }}</div>
+              @if (prod.primaryBarcode) {
+                <div class="product-summary-barcode" dir="ltr">{{ prod.primaryBarcode }}</div>
+              }
+            </div>
+            <div class="product-summary-stock">
+              <span class="summary-label">الرصيد الحالي</span>
+              <span class="summary-qty">{{ formatQuantity(currentStock()) }}</span>
+              <span class="pos-badge" [class]="getStockBadgeClass(currentStock())">
+                {{ getStockLabel(currentStock()) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Mode Toggle -->
+          <div class="mode-toggle-group" role="group" aria-label="نوع الحركة">
+            <button
+              type="button"
+              class="mode-btn mode-add"
+              [class.active]="mode() === 'add'"
+              [disabled]="isSubmitting()"
+              (click)="onModeChange('add')"
+            >
+              <span class="material-icons-outlined">add_circle_outline</span>
+              <span>+ إضافة للمخزون</span>
+            </button>
+            <button
+              type="button"
+              class="mode-btn mode-deduct"
+              [class.active]="mode() === 'deduct'"
+              [disabled]="isSubmitting()"
+              (click)="onModeChange('deduct')"
+            >
+              <span class="material-icons-outlined">remove_circle_outline</span>
+              <span>- خصم من المخزون</span>
+            </button>
+          </div>
+
+          <!-- Quantity Input -->
+          <div class="form-field">
+            <label for="stock-adjust-qty" class="field-label">
+              الكمية {{ mode() === 'add' ? 'المضافة' : 'المخصومة' }}
+              <span class="required-mark">*</span>
+            </label>
+            <input
+              #quantityInput
+              id="stock-adjust-qty"
+              type="number"
+              class="pos-input no-spinner"
+              min="0.001"
+              step="any"
+              placeholder="أدخل الكمية (أكبر من 0)"
+              [value]="quantityText()"
+              [disabled]="isSubmitting()"
+              (input)="onQuantityInput($event)"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Live New Stock Preview -->
+          <div class="preview-strip" [class.is-error]="isNegativePreview()">
+            <div class="preview-item">
+              <span class="preview-label">الرصيد الحالي</span>
+              <strong class="preview-value">{{ formatQuantity(currentStock()) }}</strong>
+            </div>
+            <span class="material-icons-outlined preview-arrow">arrow_back</span>
+            <div class="preview-item">
+              <span class="preview-label">الرصيد الجديد</span>
+              <strong
+                class="preview-value"
+                [class.is-positive]="!isNegativePreview() && quantityDelta() !== null && mode() === 'add'"
+                [class.is-deduct]="!isNegativePreview() && quantityDelta() !== null && mode() === 'deduct'"
+                [class.is-negative]="isNegativePreview()"
+              >
+                {{ formatQuantity(previewNewStock()) }}
+              </strong>
+            </div>
+          </div>
+
+          @if (isNegativePreview()) {
+            <div class="inline-alert inline-alert-danger" role="alert">
+              <span class="material-icons-outlined">error_outline</span>
+              <span>
+                لا يمكن أن يصبح الرصيد سالباً. الحد الأقصى للخصم هو
+                <strong>{{ formatQuantity(currentStock()) }}</strong>
+              </span>
+            </div>
+          }
+
+          <!-- Optional Unit Cost (for Additions) -->
+          @if (mode() === 'add') {
+            <div class="form-field">
+              <label for="stock-adjust-cost" class="field-label">
+                سعر التكلفة للوحدة (اختياري)
+                @if (prod.applicableBuyingPrice > 0) {
+                  <span class="field-hint">
+                    (الحالي: {{ prod.applicableBuyingPrice | number:'1.2-2' }} ج.م)
+                  </span>
+                }
+              </label>
+              <input
+                id="stock-adjust-cost"
+                type="number"
+                class="pos-input no-spinner"
+                min="0"
+                step="0.01"
+                placeholder="اتركه فارغاً للإبقاء على التكلفة الحالية"
+                [value]="unitCostText()"
+                [disabled]="isSubmitting()"
+                (input)="onUnitCostInput($event)"
+                autocomplete="off"
+              />
+              @if (isInvalidUnitCost()) {
+                <span class="field-error">سعر التكلفة يجب أن يكون صفراً أو قيمة موجبة</span>
+              }
+            </div>
+          }
+
+          <!-- Notes -->
+          <div class="form-field">
+            <label for="stock-adjust-notes" class="field-label">ملاحظات (اختياري)</label>
+            <textarea
+              id="stock-adjust-notes"
+              class="pos-input notes-textarea"
+              rows="2"
+              maxlength="500"
+              placeholder="مثال: جرد فعلي، تالف، توريد يدوي..."
+              [value]="notes()"
+              [disabled]="isSubmitting()"
+              (input)="onNotesInput($event)"
+            ></textarea>
+          </div>
+
+          @if (errorMessage(); as err) {
+            <div class="inline-alert inline-alert-danger" role="alert">
+              <span class="material-icons-outlined">warning_amber</span>
+              <span>{{ err }}</span>
+            </div>
+          }
+        </div>
+
+        <footer class="pos-modal-footer">
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            [disabled]="isSubmitting()"
+            (click)="onClose()"
+          >
+            إلغاء
+          </button>
+          <button
+            type="submit"
+            class="pos-btn"
+            [class.pos-btn-primary]="mode() === 'add'"
+            [class.pos-btn-danger]="mode() === 'deduct'"
+            [disabled]="!canSubmit()"
+          >
+            <span class="material-icons-outlined">
+              {{ isSubmitting() ? 'hourglass_top' : (mode() === 'add' ? 'add' : 'remove') }}
+            </span>
+            <span>
+              {{ isSubmitting() ? 'جاري الحفظ...' : (mode() === 'add' ? 'تأكيد الإضافة' : 'تأكيد الخصم') }}
+            </span>
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

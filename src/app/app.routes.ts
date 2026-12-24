@@ -18,8 +18,8 @@ export const routes: Routes = [
   {
     path: 'pos/products',
     loadComponent: () =>
-      import('./features/pos/products/components/products-main-page/products-main-page.component').then(
-        (m) => m.ProductsMainPageComponent
+      import('./products/product-list/product-list.component').then(
+        (m) => m.ProductListComponent
       ),
     canActivate: [authGuard]
   },

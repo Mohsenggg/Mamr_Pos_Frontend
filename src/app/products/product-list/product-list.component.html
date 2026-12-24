@@ -1,0 +1,503 @@
+<div class="products-layout" dir="rtl">
+  <main class="products-main">
+    <!-- Top Toolbar & Filters Header -->
+    <header class="page-header pos-card">
+      <div class="header-top-row">
+        <div class="header-title-group">
+          <button
+            type="button"
+            class="pos-btn-icon mobile-menu-btn"
+            (click)="onToggleSidebar()"
+            aria-label="القائمة الجانبية"
+          >
+            <span class="material-icons-outlined">menu</span>
+          </button>
+
+          <h1 class="page-title">المنتجات</h1>
+          <span class="pos-badge pos-badge-primary count-badge">
+            @if (hasActiveFilters()) {
+              {{ filteredCount() }} / {{ totalCatalogCount() }}
+            } @else {
+              {{ totalCatalogCount() }} منتج
+            }
+          </span>
+        </div>
+
+        <div class="header-actions">
+          <div class="view-switcher" role="group" aria-label="طريقة العرض">
+            <button
+              type="button"
+              class="pos-btn pos-btn-primary view-switch-btn"
+              aria-current="page"
+              title="عرض جدولي"
+            >
+              <span class="material-icons-outlined">table_rows</span>
+              <span>جدول</span>
+            </button>
+            <a
+              routerLink="/pos/products/tree"
+              class="pos-btn pos-btn-outline view-switch-btn"
+              title="عرض شجري هرمي"
+            >
+              <span class="material-icons-outlined">account_tree</span>
+              <span>شجرة</span>
+            </a>
+          </div>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            [disabled]="isLoading()"
+            (click)="onRefresh()"
+            title="تحديث البيانات"
+          >
+            <span class="material-icons-outlined" [class.spin-icon]="isLoading()">refresh</span>
+            <span>تحديث</span>
+          </button>
+
+          <a routerLink="/pos/product/manage" class="pos-btn pos-btn-primary">
+            <span class="material-icons-outlined">add_circle_outline</span>
+            <span>إضافة منتج</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Search & Cascading Filter Bar -->
+      <div class="filters-toolbar">
+        <!-- Dual Search: Name + Barcode -->
+        <div class="search-group">
+          <div class="search-field">
+            <span class="material-icons-outlined field-leading-icon">search</span>
+            <input
+              type="text"
+              class="pos-input search-input"
+              placeholder="بحث باسم المنتج..."
+              [value]="searchName()"
+              (input)="onSearchNameInput($event)"
+              (keydown)="onNameKeyDown($event)"
+              autocomplete="off"
+              aria-label="بحث باسم المنتج"
+            />
+            @if (searchName()) {
+              <button
+                type="button"
+                class="input-clear-btn"
+                (click)="onClearSearchName()"
+                aria-label="مسح بحث الاسم"
+              >
+                <span class="material-icons-outlined">close</span>
+              </button>
+            }
+          </div>
+
+          <div class="search-field search-barcode-field">
+            <span class="material-icons-outlined field-leading-icon">qr_code_scanner</span>
+            <input
+              type="text"
+              class="pos-input search-input"
+              placeholder="بحث بالباركود أو الكود (Enter للبحث الدقيق)..."
+              [value]="searchBarcode()"
+              (input)="onSearchBarcodeInput($event)"
+              (keydown)="onBarcodeKeyDown($event)"
+              autocomplete="off"
+              aria-label="بحث بالباركود"
+            />
+            @if (searchBarcode()) {
+              <button
+                type="button"
+                class="input-clear-btn"
+                (click)="onClearSearchBarcode()"
+                aria-label="مسح بحث الباركود"
+              >
+                <span class="material-icons-outlined">close</span>
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-outline search-submit-btn"
+            [disabled]="!searchName().trim() && !searchBarcode().trim()"
+            (click)="onExecuteSearch()"
+            title="تنفيذ البحث الدقيق"
+          >
+            <span class="material-icons-outlined">search</span>
+            <span>بحث</span>
+          </button>
+        </div>
+
+        <!-- Cascading Multi-Select Filters -->
+        <div class="cascade-filters">
+          <!-- Categories -->
+          <div class="multiselect-wrapper">
+            <button
+              type="button"
+              class="pos-btn multiselect-trigger"
+              [class.pos-btn-outline]="selectedCategoryIds().length > 0"
+              [class.pos-btn-neutral]="selectedCategoryIds().length === 0"
+              (click)="onToggleDropdown('category', $event)"
+            >
+              <span class="material-icons-outlined">category</span>
+              <span class="trigger-label">{{ getCategoriesLabel() }}</span>
+              <span class="material-icons-outlined arrow-icon">expand_more</span>
+            </button>
+
+            @if (activeDropdown() === 'category') {
+              <div class="multiselect-menu pos-card" (click)="$event.stopPropagation()">
+                @if (categoryOptions().length === 0) {
+                  <div class="menu-empty">لا توجد أقسام متاحة</div>
+                } @else {
+                  @for (cat of categoryOptions(); track cat.id) {
+                    <label class="menu-option">
+                      <input
+                        type="checkbox"
+                        [checked]="isCategorySelected(cat.id)"
+                        (change)="onToggleCategory(cat.id)"
+                      />
+                      <span>{{ cat.name }}</span>
+                    </label>
+                  }
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Brands -->
+          <div class="multiselect-wrapper">
+            <button
+              type="button"
+              class="pos-btn multiselect-trigger"
+              [class.pos-btn-outline]="selectedBrandIds().length > 0"
+              [class.pos-btn-neutral]="selectedBrandIds().length === 0"
+              (click)="onToggleDropdown('brand', $event)"
+            >
+              <span class="material-icons-outlined">business</span>
+              <span class="trigger-label">{{ getBrandsLabel() }}</span>
+              <span class="material-icons-outlined arrow-icon">expand_more</span>
+            </button>
+
+            @if (activeDropdown() === 'brand') {
+              <div class="multiselect-menu pos-card" (click)="$event.stopPropagation()">
+                @if (brandOptions().length === 0) {
+                  <div class="menu-empty">لا توجد شركات متاحة</div>
+                } @else {
+                  @for (brand of brandOptions(); track brand.id) {
+                    <label class="menu-option">
+                      <input
+                        type="checkbox"
+                        [checked]="isBrandSelected(brand.id)"
+                        (change)="onToggleBrand(brand.id)"
+                      />
+                      <span>{{ brand.name }}</span>
+                    </label>
+                  }
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Product Groups -->
+          <div class="multiselect-wrapper">
+            <button
+              type="button"
+              class="pos-btn multiselect-trigger"
+              [class.pos-btn-outline]="selectedGroupIds().length > 0"
+              [class.pos-btn-neutral]="selectedGroupIds().length === 0"
+              (click)="onToggleDropdown('group', $event)"
+            >
+              <span class="material-icons-outlined">layers</span>
+              <span class="trigger-label">{{ getGroupsLabel() }}</span>
+              <span class="material-icons-outlined arrow-icon">expand_more</span>
+            </button>
+
+            @if (activeDropdown() === 'group') {
+              <div class="multiselect-menu pos-card" (click)="$event.stopPropagation()">
+                @if (groupOptions().length === 0) {
+                  <div class="menu-empty">لا توجد مجموعات متاحة</div>
+                } @else {
+                  @for (group of groupOptions(); track group.id) {
+                    <label class="menu-option">
+                      <input
+                        type="checkbox"
+                        [checked]="isGroupSelected(group.id)"
+                        (change)="onToggleGroup(group.id)"
+                      />
+                      <span>{{ group.name }}</span>
+                    </label>
+                  }
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Advanced Filters Toggle -->
+          <button
+            type="button"
+            class="pos-btn"
+            [class.pos-btn-outline]="showAdvancedFilters() || advancedFilterCount() > 0"
+            [class.pos-btn-neutral]="!showAdvancedFilters() && advancedFilterCount() === 0"
+            (click)="onToggleAdvancedFilters()"
+          >
+            <span class="material-icons-outlined">tune</span>
+            <span>فلاتر متقدمة</span>
+            @if (advancedFilterCount() > 0) {
+              <span class="filter-count-pill">{{ advancedFilterCount() }}</span>
+            }
+          </button>
+
+          <!-- Clear All Filters -->
+          @if (hasActiveFilters()) {
+            <button
+              type="button"
+              class="pos-btn pos-btn-danger"
+              (click)="onClearAllFilters()"
+              title="مسح جميع الفلاتر"
+            >
+              <span class="material-icons-outlined">filter_alt_off</span>
+              <span>مسح ({{ activeFilterCount() }})</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Collapsible Advanced Filters Panel -->
+      @if (showAdvancedFilters()) {
+        <div class="advanced-filters-bar">
+          <div class="adv-filter-group">
+            <label class="adv-label">سعر البيع (ج.م)</label>
+            <div class="adv-range-inputs">
+              <input
+                type="number"
+                class="pos-input adv-input no-spinner"
+                placeholder="من"
+                min="0"
+                step="0.01"
+                [value]="sellingPriceMin() ?? ''"
+                (input)="onNumberFilterInput('sellingMin', $event)"
+              />
+              <span class="range-sep">—</span>
+              <input
+                type="number"
+                class="pos-input adv-input no-spinner"
+                placeholder="إلى"
+                min="0"
+                step="0.01"
+                [value]="sellingPriceMax() ?? ''"
+                (input)="onNumberFilterInput('sellingMax', $event)"
+              />
+            </div>
+          </div>
+
+          <div class="adv-filter-group">
+            <label class="adv-label">كمية المخزون</label>
+            <div class="adv-range-inputs">
+              <input
+                type="number"
+                class="pos-input adv-input no-spinner"
+                placeholder="من"
+                min="0"
+                step="1"
+                [value]="stockMin() ?? ''"
+                (input)="onNumberFilterInput('stockMin', $event)"
+              />
+              <span class="range-sep">—</span>
+              <input
+                type="number"
+                class="pos-input adv-input no-spinner"
+                placeholder="إلى"
+                min="0"
+                step="1"
+                [value]="stockMax() ?? ''"
+                (input)="onNumberFilterInput('stockMax', $event)"
+              />
+            </div>
+          </div>
+
+          <div class="adv-filter-group">
+            <label for="stock-status-filter" class="adv-label">حالة المخزون</label>
+            <select
+              id="stock-status-filter"
+              class="pos-input adv-select"
+              [value]="stockStatusFilter()"
+              (change)="onStockStatusChange($event)"
+            >
+              <option value="all">الكل</option>
+              <option value="outofstock">نفد المخزون (0)</option>
+              <option value="critical">مخزون حرج (1–5)</option>
+              <option value="low">مخزون منخفض (6–15)</option>
+              <option value="healthy">متوفر (&gt; 15)</option>
+            </select>
+          </div>
+
+          <div class="adv-filter-group">
+            <label for="custom-price-filter" class="adv-label">نوع التسعير</label>
+            <select
+              id="custom-price-filter"
+              class="pos-input adv-select"
+              [value]="customPriceFilter()"
+              (change)="onCustomPriceFilterChange($event)"
+            >
+              <option value="all">الكل</option>
+              <option value="custom">سعر مخصص للفرع</option>
+              <option value="inherited">سعر عام موروث</option>
+            </select>
+          </div>
+
+          @if (advancedFilterCount() > 0) {
+            <div class="adv-actions">
+              <button
+                type="button"
+                class="pos-btn pos-btn-neutral"
+                (click)="onClearAdvancedFilters()"
+              >
+                <span class="material-icons-outlined">restart_alt</span>
+                <span>إعادة ضبط المتقدمة</span>
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </header>
+
+    <!-- Barcode Not Found Dismissible Banner -->
+    @if (barcodeNotFoundQuery(); as missingCode) {
+      <div class="not-found-banner" role="alert">
+        <span class="material-icons-outlined banner-icon">error_outline</span>
+        <div class="banner-text">
+          <strong>الباركود غير موجود:</strong>
+          <span>لا يوجد منتج مسجل بالباركود أو الكود</span>
+          <code dir="ltr">{{ missingCode }}</code>
+        </div>
+        <button
+          type="button"
+          class="pos-btn-icon"
+          (click)="onDismissNotFoundBanner()"
+          aria-label="إغلاق التنبيه"
+        >
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </div>
+    }
+
+    <!-- Main Table Area -->
+    <section #tableScrollArea class="table-card pos-card">
+      @if (!isLoading() && filteredCount() === 0) {
+        <div class="empty-state">
+          <span class="material-icons-outlined empty-icon">
+            {{ barcodeNotFoundQuery() ? 'search_off' : 'inventory_2' }}
+          </span>
+          <h3>
+            {{ barcodeNotFoundQuery() ? 'لم يتم العثور على الباركود' : 'لا توجد منتجات مطابقة' }}
+          </h3>
+          <p>
+            @if (barcodeNotFoundQuery()) {
+              تحقق من صحة الرقم المدخل أو أضف منتجاً جديداً لهذا الباركود.
+            } @else if (hasActiveFilters()) {
+              جرب تعديل أو مسح معايير البحث والتصفية الحالية.
+            } @else {
+              ابدأ بإضافة أول منتج إلى الكتالوج.
+            }
+          </p>
+          <div class="empty-actions">
+            @if (hasActiveFilters()) {
+              <button
+                type="button"
+                class="pos-btn pos-btn-neutral"
+                (click)="onClearAllFilters()"
+              >
+                <span class="material-icons-outlined">filter_alt_off</span>
+                <span>مسح التصفية</span>
+              </button>
+            }
+            <a routerLink="/pos/product/manage" class="pos-btn pos-btn-primary">
+              <span class="material-icons-outlined">add_circle_outline</span>
+              <span>إضافة منتج</span>
+            </a>
+          </div>
+        </div>
+      } @else {
+        <app-product-list-table
+          [products]="pagedProducts()"
+          [isAdmin]="isAdmin()"
+          [isLoading]="isLoading()"
+          [highlightedProductId]="highlightedProductId()"
+          (editProduct)="onEditProduct($event)"
+          (adjustStock)="onOpenStockDialog($event)"
+          (deleteProduct)="onDeleteProduct($event)"
+        ></app-product-list-table>
+      }
+    </section>
+
+    <!-- Footer Summary & Pagination -->
+    @if (!isLoading() && filteredCount() > 0) {
+      <footer class="pagination-bar pos-card">
+        <div class="results-summary">
+          عرض
+          <strong>{{ pageRangeStart() }}–{{ pageRangeEnd() }}</strong>
+          من أصل
+          <strong>{{ filteredCount() }}</strong>
+          منتج
+          @if (hasActiveFilters() && filteredCount() !== totalCatalogCount()) {
+            <span class="total-note">(إجمالي الكتالوج: {{ totalCatalogCount() }})</span>
+          }
+        </div>
+
+        @if (totalPages() > 1) {
+          <div class="pagination-controls">
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              [disabled]="currentPage() <= 1"
+              (click)="onGoToPage(currentPage() - 1)"
+            >
+              <span class="material-icons-outlined">chevron_right</span>
+              <span>السابق</span>
+            </button>
+
+            <div class="page-numbers">
+              @for (page of pageNumbers(); track $index) {
+                @if (page === -1) {
+                  <span class="page-ellipsis">…</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="pos-btn page-num-btn"
+                    [class.pos-btn-primary]="page === currentPage()"
+                    [class.pos-btn-neutral]="page !== currentPage()"
+                    (click)="onGoToPage(page)"
+                  >
+                    {{ page }}
+                  </button>
+                }
+              }
+            </div>
+
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              [disabled]="currentPage() >= totalPages()"
+              (click)="onGoToPage(currentPage() + 1)"
+            >
+              <span>التالي</span>
+              <span class="material-icons-outlined">chevron_left</span>
+            </button>
+          </div>
+        }
+      </footer>
+    }
+  </main>
+
+  <!-- Left Navigation Sidebar -->
+  <app-sidebar
+    [expanded]="sidebarExpanded()"
+    (toggle)="onToggleSidebar()"
+  ></app-sidebar>
+
+  <!-- Shared Stock Adjustment Dialog -->
+  <app-stock-adjustment-dialog
+    [isOpen]="isStockDialogOpen()"
+    [product]="stockDialogProduct()"
+    (closed)="onCloseStockDialog()"
+    (adjusted)="onStockAdjusted($event)"
+  ></app-stock-adjustment-dialog>
+</div>

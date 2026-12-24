@@ -1,0 +1,221 @@
+.stock-dialog {
+  max-width: 480px;
+}
+
+.dialog-icon {
+  color: var(--pos-primary);
+  font-size: 1.25rem;
+}
+
+.stock-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.product-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--pos-surface-subtle);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-md);
+}
+
+.product-summary-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.product-summary-name {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--pos-text-primary);
+  line-height: 1.35;
+}
+
+.product-summary-barcode {
+  font-family: monospace;
+  font-size: 0.76rem;
+  color: var(--pos-text-secondary);
+  text-align: right;
+}
+
+.product-summary-stock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.summary-label {
+  font-size: 0.7rem;
+  color: var(--pos-text-secondary);
+}
+
+.summary-qty {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--pos-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mode toggle */
+.mode-toggle-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  border-radius: var(--pos-radius-md);
+  border: 1.5px solid var(--pos-border-strong);
+  background: #ffffff;
+  font-family: var(--font-family);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--pos-text-secondary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.mode-btn .material-icons-outlined {
+  font-size: 1.1rem;
+}
+
+.mode-btn.mode-add.active {
+  background: var(--pos-success-bg);
+  border-color: var(--pos-success-text);
+  color: var(--pos-success-text);
+}
+
+.mode-btn.mode-deduct.active {
+  background: var(--pos-danger);
+  border-color: var(--pos-danger-text);
+  color: var(--pos-danger-dark);
+}
+
+/* Form fields */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--pos-text-primary);
+}
+
+.required-mark {
+  color: var(--pos-danger-text);
+}
+
+.field-hint {
+  font-weight: 500;
+  font-size: 0.74rem;
+  color: var(--pos-text-secondary);
+  margin-right: 4px;
+}
+
+.field-error {
+  font-size: 0.75rem;
+  color: var(--pos-danger-dark);
+  font-weight: 600;
+}
+
+.notes-textarea {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+  min-height: 58px;
+  line-height: 1.5;
+}
+
+/* Live Preview Strip */
+.preview-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: var(--pos-radius-md);
+  background: var(--pos-primary-tint);
+  border: 1px solid var(--pos-info-border);
+}
+
+.preview-strip.is-error {
+  background: var(--pos-danger);
+  border-color: var(--pos-danger-border);
+}
+
+.preview-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+}
+
+.preview-label {
+  font-size: 0.72rem;
+  color: var(--pos-text-secondary);
+  font-weight: 600;
+}
+
+.preview-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--pos-text-primary);
+}
+
+.preview-value.is-positive {
+  color: var(--pos-success-text);
+}
+
+.preview-value.is-deduct {
+  color: var(--pos-warning-text);
+}
+
+.preview-value.is-negative {
+  color: var(--pos-danger-dark);
+}
+
+.preview-arrow {
+  color: var(--pos-text-secondary);
+  font-size: 1.25rem;
+}
+
+/* Alerts */
+.inline-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--pos-radius-md);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.inline-alert .material-icons-outlined {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.inline-alert-danger {
+  background: var(--pos-danger);
+  border: 1px solid var(--pos-danger-border);
+  color: var(--pos-danger-dark);
+}

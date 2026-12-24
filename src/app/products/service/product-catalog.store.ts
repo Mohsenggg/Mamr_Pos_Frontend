@@ -125,12 +125,19 @@ export class ProductCatalogStore {
     });
   }
 
-  setStockBalance(productId: string, stockQuantity: number): void {
+  setStockBalance(
+    productId: string,
+    stockQuantity: number,
+    applicableBuyingPrice?: number | null
+  ): void {
     if (!productId || !Number.isFinite(stockQuantity)) {
       return;
     }
 
     const normalizedQty = this.roundQuantity(Math.max(0, stockQuantity));
+    const hasBuyingPrice =
+      applicableBuyingPrice != null && Number.isFinite(applicableBuyingPrice);
+
     this._products.update((current) => {
       let changed = false;
       const next = current.map((product) => {
@@ -138,9 +145,40 @@ export class ProductCatalogStore {
           return product;
         }
         changed = true;
-        return { ...product, stockQuantity: normalizedQty };
+        return {
+          ...product,
+          stockQuantity: normalizedQty,
+          applicableBuyingPrice: hasBuyingPrice
+            ? Math.round((applicableBuyingPrice + Number.EPSILON) * 100) / 100
+            : product.applicableBuyingPrice
+        };
       });
       return changed ? this.syncParentStockInCatalog(next) : current;
+    });
+  }
+
+  removeProduct(productId: string): void {
+    if (!productId) {
+      return;
+    }
+
+    this._products.update((current) => {
+      const remaining = current.filter((product) => product.id !== productId);
+      if (remaining.length === current.length) {
+        return current;
+      }
+
+      return remaining.map((product) => {
+        if (!product.refillOptions.some((opt) => opt.parentProductId === productId)) {
+          return product;
+        }
+        return {
+          ...product,
+          refillOptions: product.refillOptions.filter(
+            (opt) => opt.parentProductId !== productId
+          )
+        };
+      });
     });
   }
 

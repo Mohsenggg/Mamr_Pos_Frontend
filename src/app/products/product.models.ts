@@ -51,3 +51,114 @@ export interface RefillProductDto {
   stockQuantity: number;
   refillOptions: RefillOption[];
 }
+
+/**
+ * Matches V2 backend TreeProductItemDto.
+ */
+export interface TreeProductItemDto {
+  id: string;
+  sku: string | null;
+  name: string;
+  productGroupId: string | null;
+  sellingPrice: number;
+  buyingPrice: number;
+  baseSellingPrice: number;
+  isCustomPrice: boolean;
+  vendorCode: string | null;
+  stock: number;
+  minStockLevel: number | null;
+  maxStockLevel: number | null;
+  stockStatus: string | null;
+  type: ProductType;
+  status: ProductStatus;
+}
+
+/**
+ * Matches V2 backend ProductGroupTreeNodeDto.
+ */
+export interface ProductGroupTreeNodeDto {
+  id: string;
+  code: string | null;
+  name: string;
+  categoryId: string | null;
+  brandId: string | null;
+  isVirtual: boolean;
+  productCount: number;
+  isPriceUnified: boolean;
+  products: TreeProductItemDto[];
+}
+
+/**
+ * Matches V2 backend BrandTreeNodeDto.
+ */
+export interface BrandTreeNodeDto {
+  id: string;
+  code: string | null;
+  name: string;
+  categoryId: string | null;
+  groupCount: number;
+  productCount: number;
+  groups: ProductGroupTreeNodeDto[];
+}
+
+/**
+ * Matches V2 backend CategoryTreeNodeDto.
+ */
+export interface CategoryTreeNodeDto {
+  id: string;
+  code: string | null;
+  name: string;
+  isVirtual: boolean;
+  brandCount: number;
+  groupCount: number;
+  productCount: number;
+  brands: BrandTreeNodeDto[];
+  directGroups: ProductGroupTreeNodeDto[];
+}
+
+/**
+ * Matches V2 backend ProductTreeStatisticsDto.
+ */
+export interface ProductTreeStatisticsDto {
+  totalCategories: number;
+  totalBrands: number;
+  totalGroups: number;
+  totalProducts: number;
+  totalStockUnits: number;
+  activeProductsCount: number;
+  lowStockProductsCount: number;
+  outOfStockProductsCount: number;
+}
+
+/**
+ * Matches V2 backend ProductTreeResponseDto (GET /api/products/tree).
+ */
+export interface ProductTreeResponseDto {
+  tree: CategoryTreeNodeDto[];
+  statistics: ProductTreeStatisticsDto | null;
+}
+
+/**
+ * Matches V2 backend StockAdjustmentRequest (POST /api/inventory/adjustments).
+ */
+export interface StockAdjustmentRequest {
+  productId: string;
+  quantityDelta: number;
+  unitCost?: number | null;
+  notes?: string | null;
+}
+
+/**
+ * Matches V2 backend StockBalanceResponseDto.
+ */
+export interface StockBalanceResponseDto {
+  id: string;
+  branchId: string;
+  productId: string;
+  productName: string;
+  productCode: string | null;
+  quantityOnHand: number;
+  costBasis: number | null;
+  applicableBuyingPrice: number;
+  updatedAt: string;
+}
