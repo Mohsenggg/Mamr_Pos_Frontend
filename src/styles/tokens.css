@@ -1,0 +1,72 @@
+/* Unified POS Design Tokens */
+:root {
+  /* Typography */
+  --font-family: 'Tajawal', 'Almarai', 'Cairo', sans-serif;
+
+  /* Core POS Palette */
+  --pos-bg: #f5f6f8;
+  --pos-surface-subtle: #f8fafc;
+  --pos-card-bg: #ffffff;
+  --pos-primary: #1e3a8a;
+  --pos-primary-dark: #172554;
+  --pos-primary-hover: #1e40af;
+  --pos-accent-blue: #2b4c9b;
+  --pos-primary-tint: #eff6ff;
+
+  /* Neutral Borders & Text */
+  --pos-border: #e2e8f0;
+  --pos-border-strong: #cbd5e1;
+  --pos-text-primary: #1f2937;
+  --pos-text-secondary: #64748b;
+  --pos-text-muted: #94a3b8;
+
+  /* Semantic Status Colors */
+  --pos-danger: #fee2e2;
+  --pos-danger-text: #ef4444;
+  --pos-danger-dark: #b91c1c;
+  --pos-danger-hover: #fecaca;
+  --pos-danger-border: #fca5a5;
+
+  --pos-success-bg: #e6fcf5;
+  --pos-success-text: #047857;
+  --pos-success-border: #a7f3d0;
+
+  --pos-warning-bg: #fef3c7;
+  --pos-warning-text: #b45309;
+  --pos-warning-border: #fcd34d;
+
+  --pos-info-bg: #eff6ff;
+  --pos-info-text: #1d4ed8;
+  --pos-info-border: #bfdbfe;
+
+  /* Cashier Button Tokens */
+  --pos-btn-height: 32px;
+  --pos-btn-height-lg: 44px;
+  --pos-btn-radius: 8px;
+  --pos-btn-primary-bg: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+  --pos-btn-neutral-bg: #f1f5f9;
+  --pos-btn-neutral-hover: #e2e8f0;
+
+  /* Product Tree Cyan Identity Tokens (Phase 4) */
+  --tree-cyan: #00aec5;
+  --tree-cyan-hover: #0099ad;
+  --tree-cyan-dark: #007c8c;
+  --tree-cyan-deep: #005662;
+  --tree-cyan-tint: #e0f7fa;
+  --tree-cyan-border: #b2ebf2;
+
+  /* Spacing Scale */
+  --pos-spacing-xs: 4px;
+  --pos-spacing-sm: 8px;
+  --pos-spacing-md: 12px;
+  --pos-spacing-lg: 16px;
+  --pos-spacing-xl: 24px;
+
+  /* Radii & Shadows */
+  --pos-radius-sm: 4px;
+  --pos-radius-md: 8px;
+  --pos-radius-lg: 12px;
+  --pos-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --pos-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+  --pos-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.18);
+}

@@ -13,9 +13,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { SidebarComponent } from '../../../../../shared/components/sidebar/sidebar.component';
+import { SidebarComponent } from '../../../../../common/components/sidebar/sidebar.component';
 import { ProductStateService } from '../../services/product-state.service';
-import { NotificationService } from '../../../../../shared/services/notification.service';
+import { NotificationService } from '../../../../../common/service/notification.service';
 import {
       getStockClass,
       getStockLabel,

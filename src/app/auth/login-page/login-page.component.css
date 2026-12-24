@@ -1,0 +1,439 @@
+:host {
+  --lg-brand: var(--pos-primary);
+  --lg-brand-deep: var(--pos-primary-dark);
+  --lg-brand-soft: var(--pos-accent-blue);
+  --lg-accent-warm: #e5cb85;
+  --lg-bg: var(--pos-bg);
+  --lg-card: var(--pos-card-bg);
+  --lg-border: var(--pos-border);
+  --lg-text: var(--pos-text-primary);
+  --lg-muted: var(--pos-text-secondary);
+  --lg-danger: var(--pos-danger-text);
+  --lg-danger-bg: #fef2f2;
+  --lg-radius-lg: 20px;
+  --lg-radius-md: 12px;
+  --lg-shadow: 0 24px 60px rgba(15, 23, 60, 0.16);
+
+  display: block;
+  font-family: var(--font-family);
+}
+
+.login-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(30, 58, 138, 0.06), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(229, 203, 133, 0.12), transparent 45%),
+    var(--lg-bg);
+  color: var(--lg-text);
+}
+
+.login-shell {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  width: 100%;
+  max-width: 960px;
+  background: var(--lg-card);
+  border-radius: var(--lg-radius-lg);
+  box-shadow: var(--lg-shadow);
+  overflow: hidden;
+  border: 1px solid var(--lg-border);
+}
+
+/* Brand Panel */
+.brand-panel {
+  position: relative;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ffffff;
+  background: linear-gradient(155deg, var(--lg-brand-deep) 0%, var(--lg-brand) 55%, var(--lg-brand-soft) 100%);
+  overflow: hidden;
+}
+
+.brand-decor {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.brand-decor--1 {
+  width: 320px;
+  height: 320px;
+  top: -120px;
+  left: -90px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.1), transparent 70%);
+}
+
+.brand-decor--2 {
+  width: 200px;
+  height: 200px;
+  bottom: -70px;
+  right: -50px;
+  background: radial-gradient(circle, rgba(229, 203, 133, 0.22), transparent 70%);
+}
+
+.brand-decor--3 {
+  width: 14px;
+  height: 14px;
+  top: 30%;
+  right: 22%;
+  background: rgba(229, 203, 133, 0.55);
+  box-shadow:
+    -60px 40px 0 -3px rgba(255, 255, 255, 0.25),
+    -130px -10px 0 -5px rgba(229, 203, 133, 0.4),
+    40px 120px 0 -2px rgba(255, 255, 255, 0.18);
+}
+
+.brand-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(4px);
+}
+
+.brand-logo .material-icons-outlined {
+  font-size: 1.9rem;
+  color: var(--lg-accent-warm);
+}
+
+.brand-identity {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.brand-name {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.brand-name-en {
+  font-size: 0.78rem;
+  letter-spacing: 4px;
+  color: var(--lg-accent-warm);
+  font-weight: 500;
+}
+
+.brand-body {
+  position: relative;
+  z-index: 1;
+  margin: 28px 0;
+}
+
+.brand-tagline {
+  margin: 0 0 12px;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.35;
+  max-width: 16ch;
+}
+
+.brand-subtitle {
+  margin: 0 0 24px;
+  font-size: 0.98rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 38ch;
+}
+
+.brand-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.brand-feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.98rem;
+  font-weight: 500;
+}
+
+.brand-feature .material-icons-outlined {
+  font-size: 1.15rem;
+  color: var(--lg-brand-deep);
+  background: var(--lg-accent-warm);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.brand-footer {
+  position: relative;
+  z-index: 1;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* Form Panel */
+.form-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 48px;
+  background: var(--lg-card);
+}
+
+.form-wrapper {
+  width: 100%;
+  max-width: 360px;
+}
+
+.form-logo-mobile {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.form-logo-mobile .material-icons-outlined {
+  font-size: 1.6rem;
+  color: #ffffff;
+  background: var(--lg-brand);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.form-logo-mobile-text {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--lg-brand);
+}
+
+.form-header {
+  margin-bottom: 28px;
+}
+
+.form-title {
+  margin: 0 0 6px;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--lg-text);
+  letter-spacing: -0.5px;
+}
+
+.form-subtitle {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--lg-muted);
+}
+
+/* Fields */
+.field {
+  margin-bottom: 18px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--lg-text);
+}
+
+.field-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--pos-surface-subtle);
+  border: 1.5px solid var(--lg-border);
+  border-radius: var(--lg-radius-md);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.field-control:focus-within {
+  border-color: var(--lg-brand);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+}
+
+.field-control.has-error {
+  border-color: var(--lg-danger);
+  background: var(--lg-danger-bg);
+}
+
+.field-control.has-error:focus-within {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.field-icon {
+  font-size: 1.2rem;
+  color: var(--lg-muted);
+  margin: 0 14px;
+  flex-shrink: 0;
+}
+
+.field-control:focus-within .field-icon {
+  color: var(--lg-brand);
+}
+
+.field-input {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 13px 0;
+  font-size: 0.98rem;
+  font-family: inherit;
+  color: var(--lg-text);
+  outline: none;
+}
+
+.field-input::placeholder {
+  color: var(--pos-text-muted);
+}
+
+.field-toggle {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: var(--lg-muted);
+  cursor: pointer;
+  padding: 0 12px;
+  height: 100%;
+  transition: color 0.2s ease;
+}
+
+.field-toggle:hover {
+  color: var(--lg-brand);
+}
+
+.field-toggle .material-icons-outlined {
+  font-size: 1.25rem;
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  color: var(--lg-danger);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.field-error .material-icons-outlined {
+  font-size: 1rem;
+}
+
+/* Server Error */
+.server-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 11px 14px;
+  background: var(--lg-danger-bg);
+  border: 1px solid var(--pos-danger-border);
+  border-radius: var(--lg-radius-md);
+  color: var(--pos-danger-dark);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.server-error .material-icons-outlined {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+/* Submit Button */
+.submit-btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.btn-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: posSpin 0.7s linear infinite;
+}
+
+/* Responsive */
+@media (max-width: 880px) {
+  .login-shell {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+  }
+
+  .brand-panel {
+    display: none;
+  }
+
+  .form-logo-mobile {
+    display: flex;
+  }
+
+  .form-panel {
+    padding: 40px 36px;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .login-shell {
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    min-height: 100vh;
+    max-width: 100%;
+  }
+
+  .form-panel {
+    padding: 48px 22px 32px;
+    align-items: flex-start;
+  }
+
+  .form-title {
+    font-size: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-control {
+    transition: none;
+  }
+
+  .btn-spinner {
+    animation-duration: 1.5s;
+  }
+}

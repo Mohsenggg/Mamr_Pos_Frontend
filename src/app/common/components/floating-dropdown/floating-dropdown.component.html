@@ -1,0 +1,63 @@
+@if (isOpen) {
+  <div class="floating-backdrop" (click)="close()" aria-hidden="true"></div>
+  <div
+    #floatingPanel
+    class="floating-panel"
+    [class]="'placement-' + placement"
+    [ngStyle]="overlayStyle"
+    (click)="$event.stopPropagation()"
+    dir="rtl"
+    role="listbox">
+
+    <div class="floating-arrow"></div>
+
+    @if (title) {
+      <div class="floating-header">
+        @if (titleIcon) {
+          <span class="material-icons-outlined">{{ titleIcon }}</span>
+        }
+        <span>{{ title }}</span>
+      </div>
+    }
+
+    @if (searchable) {
+      <input
+        type="text"
+        class="floating-search"
+        [placeholder]="searchPlaceholder"
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="filterOptions()" />
+    }
+
+    <div class="floating-list">
+      @if (filteredOptions.length > 0) {
+        @for (item of filteredOptions; track $index) {
+          <button
+            type="button"
+            class="floating-item"
+            role="option"
+            (click)="onSelect(item, $event)">
+            @if (itemTemplate) {
+              <ng-container
+                *ngTemplateOutlet="itemTemplate; context: { $implicit: item }"></ng-container>
+            } @else {
+              @if (itemIcon) {
+                <span class="material-icons-outlined">{{ itemIcon }}</span>
+              }
+              <span>{{ item[displayKey] }}</span>
+            }
+          </button>
+        }
+      } @else {
+        <p class="floating-empty">{{ emptyMessage }}</p>
+      }
+    </div>
+
+    @if (addActionText) {
+      <button type="button" class="floating-add-btn" (click)="onAdd($event)">
+        <span class="material-icons-outlined">add</span>
+        <span>{{ addActionText }}</span>
+      </button>
+    }
+  </div>
+}

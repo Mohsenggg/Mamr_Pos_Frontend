@@ -9,12 +9,12 @@ import { ReceiptResponse } from '../core/models/pos.models';
 import { CashierActionsComponent } from './components/cashier-actions/cashier-actions.component';
 import { CashierSidebarComponent } from './components/cashier-sidebar/cashier-sidebar.component';
 import { CashierReceiptComponent } from './components/cashier-receipt/cashier-receipt.component';
-import { SidebarComponent } from '../../../shared/components/sidebar/sidebar.component';
+import { SidebarComponent } from '../../../common/components/sidebar/sidebar.component';
 
 // New state service
 import { CashierStateService } from './services/cashier-state.service';
 import { CreateReceiptInput, Product, CartItem, PaymentMethod } from '../core/models/pos.models';
-import { NotificationService } from '../../../shared/services/notification.service';
+import { NotificationService } from '../../../common/service/notification.service';
 import { ProductCatalogStore } from '../../../core/products/services/product-catalog.store';
 import { SettingsService } from '../../../core/services/settings.service';
 

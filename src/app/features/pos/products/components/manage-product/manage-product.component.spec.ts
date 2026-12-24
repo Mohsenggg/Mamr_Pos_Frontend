@@ -9,7 +9,7 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { ManageProductComponent } from './manage-product.component';
 import { ProductManageStateService } from '../../services/product-manage-state.service';
 import { ProductTreeStateService } from '../../services/product-tree-state.service';
-import { NotificationService } from '../../../../../shared/services/notification.service';
+import { NotificationService } from '../../../../../common/service/notification.service';
 import type { ProductManagePayload } from '../../models/product.models';
 
 describe('ManageProductComponent', () => {

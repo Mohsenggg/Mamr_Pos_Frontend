@@ -1,0 +1,69 @@
+@if (expanded) {
+  <div class="sidebar-backdrop" (click)="onClose()"></div>
+}
+
+<div class="sidebar-container" [class.expanded]="expanded">
+  <aside class="sidebar" [class.expanded]="expanded">
+    <div class="menu-btn-container">
+      <button
+        type="button"
+        class="menu-btn"
+        (click)="onToggleSidebar()"
+        [attr.aria-label]="expanded ? 'طي القائمة' : 'توسيع القائمة'">
+        <span class="material-icons-outlined">menu</span>
+      </button>
+
+      <div class="header-cashier-info">
+        <span class="header-cashier-name" [title]="resolvedCashierName()">
+          {{ resolvedCashierName() }}
+        </span>
+        <span class="header-cashier-branch" [title]="resolvedBranchName()">
+          {{ resolvedBranchName() }}
+        </span>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <ul>
+        @for (item of navItems; track item.route) {
+          <li>
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              class="nav-link"
+              [attr.data-tooltip]="item.label"
+              (click)="onSelectNavItem()">
+              <span class="material-icons-outlined icon">{{ item.icon }}</span>
+              <span class="label">{{ item.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+
+      <button
+        class="nav-link fullscreen-nav-btn"
+        type="button"
+        (click)="enterFullscreen()"
+        [attr.data-tooltip]="fullScreenLabel()">
+        <span class="material-icons-outlined icon">{{ fullScreenIcon() }}</span>
+        <span class="label">{{ fullScreenLabel() }}</span>
+      </button>
+    </nav>
+
+    <!-- Reserved slot for Phase 6 Sync Status indicator -->
+    <div class="sidebar-sync-slot">
+      <ng-content select="[sidebarSync]"></ng-content>
+    </div>
+
+    <div class="user-container">
+      <button
+        type="button"
+        class="user-btn"
+        data-tooltip="تسجيل الخروج"
+        (click)="logout()">
+        <span class="material-icons-outlined icon">logout</span>
+        <span class="label">تسجيل الخروج</span>
+      </button>
+    </div>
+  </aside>
+</div>

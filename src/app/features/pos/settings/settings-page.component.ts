@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { SettingsService } from '../../../core/services/settings.service';
-import { NotificationService } from '../../../shared/services/notification.service';
-import { SidebarComponent } from '../../../shared/components/sidebar/sidebar.component';
+import { NotificationService } from '../../../common/service/notification.service';
+import { SidebarComponent } from '../../../common/components/sidebar/sidebar.component';
 import { POS_CONFIG_KEYS } from '../../../core/models/pos-settings.model';
 
 export type SettingsTab = 'PAYMENT' | 'PRINTING' | 'GENERAL';

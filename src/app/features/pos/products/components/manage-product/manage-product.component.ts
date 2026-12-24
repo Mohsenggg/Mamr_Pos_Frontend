@@ -12,14 +12,14 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute, ParamMap } from '@angular/router';
 import { Subject, combineLatest, takeUntil, distinctUntilChanged } from 'rxjs';
-import { SidebarComponent } from '../../../../../shared/components/sidebar/sidebar.component';
+import { SidebarComponent } from '../../../../../common/components/sidebar/sidebar.component';
 import { ProductManageStateService } from '../../services/product-manage-state.service';
-import { FloatingDropdownComponent } from '../../../../../shared/components/floating-dropdown/floating-dropdown.component';
+import { FloatingDropdownComponent } from '../../../../../common/components/floating-dropdown/floating-dropdown.component';
 import { ProductSearchPopupComponent } from '../../../../../shared/components/product-search-popup/product-search-popup.component';
 import type { NamedEntity, ProductAttributeOption, ProductListItemDto, BrandTreeNodeDto, ProductGroupTreeNodeDto } from '../../models/product.models';
 import { ProductApiService } from '../../services/product-api.service';
 import { ProductTreeStateService } from '../../services/product-tree-state.service';
-import { NotificationService } from '../../../../../shared/services/notification.service';
+import { NotificationService } from '../../../../../common/service/notification.service';
 import { ProductCatalogStore } from '../../../../../core/products/services/product-catalog.store';
 
 /** Prompt 1 choice: update the whole unified group, only this product, or abort the save. */

@@ -5,15 +5,96 @@ import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { NotificationService } from '../../../../../../shared/services/notification.service';
-import { ConfirmService } from '../../../../../../shared/services/confirm.service';
+import { NotificationService } from '../../../../../../common/service/notification.service';
+import { ConfirmService } from '../../../../../../common/service/confirm.service';
 import { ProductTreeStateService } from '../../../services/product-tree-state.service';
 import {
       BrandNode,
       CategoryNode,
-      INITIAL_MOCK_TREE_DATA,
       ProductGroupNode
 } from './models/product-tree.models';
+
+const TEST_MOCK_TREE_DATA: CategoryNode[] = [
+      {
+            id: 1,
+            code: '01',
+            name: 'مساحيق',
+            expanded: true,
+            directGroups: [],
+            brands: [
+                  {
+                        id: 101,
+                        code: '0101',
+                        name: 'شركة اريال',
+                        categoryId: 1,
+                        expanded: true,
+                        groups: [
+                              {
+                                    id: 1016,
+                                    code: '01016',
+                                    name: 'اريال 1ك',
+                                    categoryId: 1,
+                                    brandId: 101,
+                                    expanded: true,
+                                    products: [
+                                          {
+                                                id: 1001,
+                                                sku: '8006540852170',
+                                                name: 'اريال 1كيلو لافندر',
+                                                productGroupId: 1016,
+                                                sellingPrice: 65.0,
+                                                buyingPrice: 52.0,
+                                                price0: 52.0,
+                                                price1: 65.0,
+                                                vendorCode: 'VND-AR-01',
+                                                stock: 35,
+                                                minStock: 5,
+                                                maxStock: 80,
+                                                type: 'inventory',
+                                                status: 'active'
+                                          }
+                                    ]
+                              }
+                        ]
+                  }
+            ]
+      },
+      {
+            id: 2,
+            code: '08',
+            name: 'سوائل ومنظفات',
+            expanded: true,
+            brands: [],
+            directGroups: [
+                  {
+                        id: 83,
+                        code: '083',
+                        name: 'فانش سائل',
+                        categoryId: 2,
+                        brandId: null,
+                        expanded: true,
+                        products: [
+                              {
+                                    id: 2001,
+                                    sku: '8006540859999',
+                                    name: 'فانش سائل 1 لتر',
+                                    productGroupId: 83,
+                                    sellingPrice: 45.0,
+                                    buyingPrice: 34.0,
+                                    price0: 34.0,
+                                    price1: 45.0,
+                                    vendorCode: 'VND-VN-01',
+                                    stock: 12,
+                                    minStock: 5,
+                                    maxStock: 50,
+                                    type: 'inventory',
+                                    status: 'active'
+                              }
+                        ]
+                  }
+            ]
+      }
+];
 
 interface GroupContext {
       category: CategoryNode;
@@ -46,7 +127,7 @@ describe('ProductTreeViewComponent', () => {
             fixture.detectChanges();
 
             // The tree is loaded on init: answer the pending request with the shared mock tree.
-            const mockTree: CategoryNode[] = JSON.parse(JSON.stringify(INITIAL_MOCK_TREE_DATA));
+            const mockTree: CategoryNode[] = JSON.parse(JSON.stringify(TEST_MOCK_TREE_DATA));
             httpMock
                   .expectOne(request => request.url.includes('/products/tree'))
                   .flush({ tree: mockTree, statistics: {} });
@@ -939,7 +1020,7 @@ describe('ProductTreeViewComponent', () => {
                   treeState.invalidateSkeleton();
                   expect(treeState.hasSkeleton()).toBeFalse();
 
-                  const freshTree: CategoryNode[] = JSON.parse(JSON.stringify(INITIAL_MOCK_TREE_DATA)).map((c: CategoryNode) => ({
+                  const freshTree: CategoryNode[] = JSON.parse(JSON.stringify(TEST_MOCK_TREE_DATA)).map((c: CategoryNode) => ({
                         ...c,
                         expanded: false,
                         brands: (c.brands || []).map(b => ({

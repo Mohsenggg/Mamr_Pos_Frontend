@@ -1,0 +1,144 @@
+<div class="login-page" dir="rtl">
+  <div class="login-shell">
+    <!-- Brand Panel -->
+    <aside class="brand-panel">
+      <div class="brand-decor brand-decor--1"></div>
+      <div class="brand-decor brand-decor--2"></div>
+      <div class="brand-decor brand-decor--3"></div>
+
+      <div class="brand-top">
+        <div class="brand-logo">
+          <span class="material-icons-outlined">spa</span>
+        </div>
+        <div class="brand-identity">
+          <h1 class="brand-name">البركة</h1>
+          <span class="brand-name-en">AL-BARAKA</span>
+        </div>
+      </div>
+
+      <div class="brand-body">
+        <h2 class="brand-tagline">نظافة تلمسها، أناقة تثق بها</h2>
+        <p class="brand-subtitle">
+          نظام نقاط البيع لإدارة متاجر المنظفات ومستحضرات التجميل
+          بكل احترافية وسهولة.
+        </p>
+
+        <ul class="brand-features">
+          <li class="brand-feature">
+            <span class="material-icons-outlined">cleaning_services</span>
+            <span>نظافة وانتعاش</span>
+          </li>
+          <li class="brand-feature">
+            <span class="material-icons-outlined">diamond</span>
+            <span>جودة وأناقة</span>
+          </li>
+          <li class="brand-feature">
+            <span class="material-icons-outlined">verified_user</span>
+            <span>ثقة وأمان</span>
+          </li>
+          <li class="brand-feature">
+            <span class="material-icons-outlined">storefront</span>
+            <span>إدارة متكاملة للمتجر</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="brand-footer">
+        © {{ currentYear }} البركة — جميع الحقوق محفوظة
+      </div>
+    </aside>
+
+    <!-- Form Panel -->
+    <section class="form-panel">
+      <div class="form-wrapper">
+        <div class="form-logo-mobile">
+          <span class="material-icons-outlined">spa</span>
+          <span class="form-logo-mobile-text">البركة</span>
+        </div>
+
+        <header class="form-header">
+          <h2 class="form-title">مرحباً بعودتك</h2>
+          <p class="form-subtitle">سجّل الدخول للمتابعة إلى نظام نقاط البيع</p>
+        </header>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
+          <!-- Username -->
+          <div class="field">
+            <label for="username" class="field-label">اسم المستخدم</label>
+            <div
+              class="field-control"
+              [class.has-error]="usernameControl.invalid && usernameControl.touched">
+              <span class="material-icons-outlined field-icon">person</span>
+              <input
+                type="text"
+                id="username"
+                formControlName="username"
+                class="field-input"
+                placeholder="أدخل اسم المستخدم"
+                autocomplete="username" />
+            </div>
+            @if (usernameControl.invalid && usernameControl.touched) {
+              <div class="field-error">
+                <span class="material-icons-outlined">error_outline</span>
+                <span>اسم المستخدم مطلوب</span>
+              </div>
+            }
+          </div>
+
+          <!-- Password -->
+          <div class="field">
+            <label for="password" class="field-label">كلمة المرور</label>
+            <div
+              class="field-control"
+              [class.has-error]="passwordControl.invalid && passwordControl.touched">
+              <span class="material-icons-outlined field-icon">lock</span>
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                id="password"
+                formControlName="password"
+                class="field-input"
+                placeholder="أدخل كلمة المرور"
+                autocomplete="current-password" />
+              <button
+                type="button"
+                class="field-toggle"
+                (click)="onTogglePassword()"
+                [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
+                <span class="material-icons-outlined">
+                  {{ showPassword() ? 'visibility_off' : 'visibility' }}
+                </span>
+              </button>
+            </div>
+            @if (passwordControl.invalid && passwordControl.touched) {
+              <div class="field-error">
+                <span class="material-icons-outlined">error_outline</span>
+                <span>كلمة المرور مطلوبة</span>
+              </div>
+            }
+          </div>
+
+          <!-- Server Error -->
+          @if (errorMessage()) {
+            <div class="server-error" role="alert">
+              <span class="material-icons-outlined">warning_amber</span>
+              <span>{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <!-- Submit -->
+          <button
+            type="submit"
+            class="pos-btn pos-btn-primary pos-btn-lg submit-btn"
+            [disabled]="loginForm.invalid || isLoading()">
+            @if (isLoading()) {
+              <span class="btn-spinner"></span>
+              <span>جارٍ تسجيل الدخول...</span>
+            } @else {
+              <span>تسجيل الدخول</span>
+            }
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>

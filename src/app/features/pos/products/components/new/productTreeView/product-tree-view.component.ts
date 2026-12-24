@@ -16,9 +16,9 @@ import { RouterModule, Router } from '@angular/router';
 import { Observable, forkJoin, Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { CatalogProduct } from '../../../../../../core/products/models/catalog-product.model';
-import { SidebarComponent } from '../../../../../../shared/components/sidebar/sidebar.component';
-import { NotificationService } from '../../../../../../shared/services/notification.service';
-import { ConfirmService } from '../../../../../../shared/services/confirm.service';
+import { SidebarComponent } from '../../../../../../common/components/sidebar/sidebar.component';
+import { NotificationService } from '../../../../../../common/service/notification.service';
+import { ConfirmService } from '../../../../../../common/service/confirm.service';
 import {
       getStockClass,
       getStockLabel,
@@ -44,8 +44,7 @@ import {
       MoveNodeTarget,
       MOVE_DIRECT_BRAND_VALUE,
       TREE_NODE_TYPE_LABELS,
-      validateNodeName,
-      INITIAL_MOCK_TREE_DATA
+      validateNodeName
 } from './models/product-tree.models';
 import { ProductApiService } from '../../../services/product-api.service';
 import { ProductTreeStateService, ProductHierarchyTarget } from '../../../services/product-tree-state.service';

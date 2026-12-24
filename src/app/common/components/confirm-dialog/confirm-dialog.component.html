@@ -1,0 +1,50 @@
+@if (state(); as dialog) {
+  <div class="pos-modal-backdrop" (click)="onBackdropClick()" role="presentation">
+    <div
+      class="pos-modal confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      [attr.aria-label]="dialog.title"
+      (click)="$event.stopPropagation()">
+
+      <header class="pos-modal-header">
+        <h3 class="pos-modal-title">
+          <span
+            class="material-icons-outlined confirm-title-icon"
+            [class.is-danger]="dialog.variant === 'danger'">
+            {{ dialog.variant === 'danger' ? 'warning_amber' : 'help_outline' }}
+          </span>
+          <span>{{ dialog.title }}</span>
+        </h3>
+        <button
+          type="button"
+          class="pos-btn-icon"
+          (click)="onCancel()"
+          aria-label="إغلاق">
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </header>
+
+      <div class="pos-modal-body">
+        <p class="confirm-message">{{ dialog.message }}</p>
+      </div>
+
+      <footer class="pos-modal-footer">
+        <button
+          type="button"
+          class="pos-btn pos-btn-neutral"
+          (click)="onCancel()">
+          {{ dialog.cancelText }}
+        </button>
+        <button
+          type="button"
+          class="pos-btn"
+          [class.pos-btn-danger]="dialog.variant === 'danger'"
+          [class.pos-btn-primary]="dialog.variant !== 'danger'"
+          (click)="onConfirm()">
+          {{ dialog.confirmText }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

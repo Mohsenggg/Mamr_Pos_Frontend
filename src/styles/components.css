@@ -1,0 +1,312 @@
+/* =========================================================
+   Unified POS Component Primitives (V1 Cashier Standard)
+   ========================================================= */
+
+/* ----- Buttons ----- */
+.pos-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--pos-btn-height);
+  padding: 0 12px;
+  border-radius: var(--pos-btn-radius);
+  font-family: var(--font-family);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.pos-btn .material-icons-outlined {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.pos-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.pos-btn-primary {
+  background: var(--pos-btn-primary-bg);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.pos-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.pos-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.pos-btn-outline {
+  background: #ffffff;
+  border: 1.5px solid var(--pos-accent-blue);
+  color: var(--pos-primary);
+}
+
+.pos-btn-outline:hover:not(:disabled) {
+  background: var(--pos-accent-blue);
+  color: #ffffff;
+}
+
+.pos-btn-neutral {
+  background: var(--pos-btn-neutral-bg);
+  border: 1.5px solid var(--pos-border-strong);
+  color: #334155;
+}
+
+.pos-btn-neutral:hover:not(:disabled) {
+  background: var(--pos-btn-neutral-hover);
+  border-color: #94a3b8;
+  color: #0f172a;
+  transform: translateY(-1px);
+}
+
+.pos-btn-danger {
+  background: var(--pos-danger);
+  color: var(--pos-danger-text);
+  border: 1.5px solid transparent;
+}
+
+.pos-btn-danger:hover:not(:disabled) {
+  background: var(--pos-danger-hover);
+}
+
+.pos-btn-icon {
+  width: var(--pos-btn-height);
+  height: var(--pos-btn-height);
+  padding: 0;
+  border-radius: var(--pos-btn-radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--pos-text-secondary);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pos-btn-icon:hover:not(:disabled) {
+  background: var(--pos-btn-neutral-bg);
+  color: var(--pos-primary);
+}
+
+.pos-btn-icon.pos-btn-danger:hover:not(:disabled) {
+  background: var(--pos-danger-hover);
+  color: var(--pos-danger-text);
+}
+
+/* Compatibility alias for surviving V1 pages until Phases 2-5 */
+.pos-btn-icon-only {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pos-text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.pos-btn-icon-only:hover {
+  color: var(--pos-primary);
+  background-color: #f1f5f9;
+}
+
+.pos-btn-icon-only.danger:hover {
+  color: var(--pos-danger-text);
+  background-color: var(--pos-danger);
+}
+
+/* Reserved strictly for Login submit button */
+.pos-btn-lg {
+  height: var(--pos-btn-height-lg);
+  padding: 0 20px;
+  font-size: 0.95rem;
+}
+
+/* ----- Cards ----- */
+.pos-card {
+  background: var(--pos-card-bg);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-md);
+  box-shadow: var(--pos-shadow-sm);
+}
+
+/* ----- Inputs ----- */
+.pos-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--pos-border);
+  border-radius: var(--pos-radius-md);
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  color: var(--pos-text-primary);
+  background-color: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pos-input:focus {
+  outline: none;
+  border-color: var(--pos-primary);
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+}
+
+.pos-input:disabled {
+  background-color: #f8fafc;
+  color: var(--pos-text-muted);
+  cursor: not-allowed;
+}
+
+/* ----- Badges ----- */
+.pos-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.pos-badge-primary {
+  background: var(--pos-primary-tint);
+  color: var(--pos-primary);
+  border: 1px solid var(--pos-info-border);
+}
+
+.pos-badge-success {
+  background: var(--pos-success-bg);
+  color: var(--pos-success-text);
+  border: 1px solid var(--pos-success-border);
+}
+
+.pos-badge-warning {
+  background: var(--pos-warning-bg);
+  color: var(--pos-warning-text);
+  border: 1px solid var(--pos-warning-border);
+}
+
+.pos-badge-danger {
+  background: var(--pos-danger);
+  color: var(--pos-danger-dark);
+  border: 1px solid var(--pos-danger-border);
+}
+
+.pos-badge-neutral {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid var(--pos-border);
+}
+
+/* ----- Modals ----- */
+.pos-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: posFadeIn 0.16s ease-out;
+}
+
+.pos-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--pos-card-bg);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-lg);
+  box-shadow: var(--pos-shadow-lg);
+  overflow: hidden;
+  direction: rtl;
+  animation: posModalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pos-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--pos-border);
+  background: var(--pos-surface-subtle);
+}
+
+.pos-modal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--pos-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pos-modal-body {
+  padding: 18px;
+  color: var(--pos-text-primary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.pos-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--pos-border);
+  background: var(--pos-surface-subtle);
+}
+
+/* ----- Tables ----- */
+.pos-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  background: var(--pos-card-bg);
+}
+
+.pos-table th {
+  padding: 10px 12px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--pos-text-secondary);
+  background: var(--pos-surface-subtle);
+  border-bottom: 1px solid var(--pos-border);
+  white-space: nowrap;
+}
+
+.pos-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--pos-border);
+  color: var(--pos-text-primary);
+  vertical-align: middle;
+}
+
+.pos-table tbody tr:hover {
+  background: #f8fafc;
+}

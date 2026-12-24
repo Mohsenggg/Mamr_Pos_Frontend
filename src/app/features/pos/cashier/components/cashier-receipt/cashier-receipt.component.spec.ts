@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CashierReceiptComponent } from './cashier-receipt.component';
 import { ProductSearchService } from '../../../../../shared/services/product-search.service';
-import { NotificationService } from '../../../../../shared/services/notification.service';
+import { NotificationService } from '../../../../../common/service/notification.service';
 import { CartItem } from '../../../core/models/pos.models';
 
 describe('CashierReceiptComponent keyboard navigation', () => {

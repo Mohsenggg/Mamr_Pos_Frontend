@@ -9,7 +9,7 @@ import { Subject } from 'rxjs';
 import { takeUntil, debounceTime } from 'rxjs/operators';
 import { ProductSearchPopupComponent } from '../../../../../shared/components/product-search-popup/product-search-popup.component';
 import { ProductSearchService } from '../../../../../shared/services/product-search.service';
-import { NotificationService } from '../../../../../shared/services/notification.service';
+import { NotificationService } from '../../../../../common/service/notification.service';
 
 export type ReceiptTableNavCol = 'name' | 'sellingPrice' | 'quantity' | 'total';
 const RECEIPT_TABLE_NAV_COLS: ReceiptTableNavCol[] = ['name', 'sellingPrice', 'quantity', 'total'];

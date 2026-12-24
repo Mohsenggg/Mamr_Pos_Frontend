@@ -1,7 +1,6 @@
 import { Injectable, computed, signal, inject } from '@angular/core';
 import { BehaviorSubject, Observable, tap, finalize, catchError, throwError, EMPTY, map, switchMap, firstValueFrom } from 'rxjs';
 import { CashierApiService } from './cashier-api.service';
-import { CashierSeedService } from './cashier-seed.service';
 import { ProductCatalogStore } from '../../../../core/products/services/product-catalog.store';
 import type {
       ReceiptResponse, CreateReceiptInput, UpdateReceiptInput,
@@ -31,7 +30,6 @@ export function validateCartItemStock(item: CartItem, mode: ReceiptMode): string
 })
 export class CashierStateService {
       private api = inject(CashierApiService);
-      private seed = inject(CashierSeedService);
       private catalogStore = inject(ProductCatalogStore);
 
       // --------- State Management (RxJS BehaviorSubjects) ---------
@@ -204,7 +202,7 @@ export class CashierStateService {
                               discount: 0,
                               total: i.totalPrice,
                               remainingStock: currentLiveStock,
-                              product: foundProduct || this.seed.getPlaceholderProduct({
+                              product: foundProduct || this.createPlaceholderProduct({
                                     id: uniqueId,
                                     name: i.productName,
                                     barcode: i.productCode,
@@ -559,7 +557,7 @@ export class CashierStateService {
                               discount: 0,
                               total: i.totalPrice,
                               remainingStock: currentLiveStock - i.quantity,
-                              product: foundProduct || this.seed.getPlaceholderProduct({
+                              product: foundProduct || this.createPlaceholderProduct({
                                     id: uniqueId,
                                     name: i.productName,
                                     barcode: i.productCode,
@@ -928,5 +926,21 @@ export class CashierStateService {
 
       public clearError() {
             this._error.next(null);
+      }
+
+      private createPlaceholderProduct(overrides?: Partial<Product>): Product {
+            return {
+                  id: 0,
+                  name: 'Unknown Product',
+                  barcode: '000000',
+                  costPrice: 0,
+                  sellingPrice: 0,
+                  buyingPrice: 0,
+                  stockQuantity: 0,
+                  isActive: true,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                  ...overrides
+            };
       }
 }
