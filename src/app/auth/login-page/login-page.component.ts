@@ -58,7 +58,7 @@ const LOGIN_COPY: Record<AuthLang, LoginCopy> = {
       { icon: 'inventory_2', text: 'متابعة فورية للرصيد وأسعار الفرع' },
       { icon: 'dns', text: 'تشغيل محلي مستقر على مستوى نقطة البيع' }
     ],
-    terminalLabel: 'نظام نقطة البيع المحلي',
+    terminalLabel: 'نظام نقطة البيع المحلي -  شركة الـبـركـة للمنظفات الصناعية',
     formTitle: 'تسجيل الدخول',
     formSubtitle: 'أدخل بيانات حسابك للوصول إلى شاشة الكاشير',
     usernameLabel: 'اسم المستخدم',

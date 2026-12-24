@@ -1,0 +1,1419 @@
+<div class="cashier-layout" [class.right-sidebar-visible]="rightSidebarVisible()">
+
+  <!-- ================================================= -->
+  <!-- RIGHT SIDEBAR: RECEIPT HISTORY & TEMPORARY DRAFTS -->
+  <!-- ================================================= -->
+  <aside class="receipt-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-header-top">
+        <div class="sidebar-tabs">
+          <button
+            type="button"
+            class="sidebar-tab-btn"
+            [class.active]="sidebarActiveTab() === 'PERMANENT'"
+            (click)="onSidebarTabChange('PERMANENT')"
+          >
+            <span class="material-icons-outlined">receipt_long</span>
+            <span>الفواتير</span>
+          </button>
+          <button
+            type="button"
+            class="sidebar-tab-btn"
+            [class.active]="sidebarActiveTab() === 'TEMPORARY'"
+            (click)="onSidebarTabChange('TEMPORARY')"
+          >
+            <span class="material-icons-outlined">pending_actions</span>
+            <span>المؤقتة</span>
+            @if (draftsCount() > 0) {
+              <span class="tab-badge">{{ draftsCount() }}</span>
+            }
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="pos-btn-icon"
+          (click)="onToggleRightSidebar()"
+          aria-label="إغلاق القائمة"
+        >
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </div>
+
+      @if (sidebarActiveTab() === 'PERMANENT') {
+        <div class="filter-container" [formGroup]="filterForm">
+          <div class="quick-search-bar">
+            <span class="material-icons-outlined search-icon">search</span>
+            <input
+              type="text"
+              formControlName="code"
+              placeholder="بحث برقم الفاتورة..."
+              autocomplete="off"
+              (keyup.enter)="onApplyFilters()"
+            />
+            <button
+              type="button"
+              class="filter-toggle"
+              [class.active]="showAdvancedFilters()"
+              (click)="onToggleAdvancedFilters()"
+              title="فلاتر متقدمة"
+            >
+              <span class="material-icons-outlined">tune</span>
+            </button>
+          </div>
+
+          @if (showAdvancedFilters()) {
+            <div class="advanced-filters-panel">
+              <div class="filters-grid">
+                <div class="filter-field">
+                  <label>التاريخ</label>
+                  <div class="dual-input">
+                    <input type="date" formControlName="fromDate" class="pos-input compact-input" />
+                    <span class="to-label">إلى</span>
+                    <input type="date" formControlName="toDate" class="pos-input compact-input" />
+                  </div>
+                </div>
+
+                <div class="filter-field">
+                  <label>المبلغ (من - إلى)</label>
+                  <div class="dual-input">
+                    <input
+                      type="number"
+                      formControlName="totalMin"
+                      placeholder="الأدنى"
+                      class="pos-input compact-input"
+                    />
+                    <input
+                      type="number"
+                      formControlName="totalMax"
+                      placeholder="الأعلى"
+                      class="pos-input compact-input"
+                    />
+                  </div>
+                </div>
+
+                <div class="filter-field">
+                  <label>اسم العميل</label>
+                  <input
+                    type="text"
+                    formControlName="customerName"
+                    placeholder="الاسم..."
+                    class="pos-input compact-input"
+                  />
+                </div>
+
+                <div class="dual-select-row">
+                  <div class="filter-field">
+                    <label>النوع</label>
+                    <select formControlName="receiptType" class="pos-input compact-input">
+                      <option value="">الكل</option>
+                      <option value="SALE">بيع</option>
+                      <option value="RETURN">مرتجع</option>
+                      <option value="VOID">إلغاء</option>
+                    </select>
+                  </div>
+
+                  <div class="filter-field">
+                    <label>الحالة</label>
+                    <select formControlName="status" class="pos-input compact-input">
+                      <option value="">الكل</option>
+                      <option value="SAVED">محفوظة</option>
+                      <option value="PARTIALLY_RETURNED">مرتجع جزئي</option>
+                      <option value="RETURNED">مرتجع كلي</option>
+                      <option value="VOIDED">ملغاة</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="dual-select-row">
+                  <div class="filter-field">
+                    <label>طريقة الدفع</label>
+                    <select formControlName="paymentMethod" class="pos-input compact-input">
+                      <option value="">الكل</option>
+                      @for (method of activePaymentMethods; track method) {
+                        <option [value]="method">{{ getPaymentLabel(method) }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="filter-field">
+                    <label>الترتيب</label>
+                    <select formControlName="sort" class="pos-input compact-input">
+                      <option value="receiptDate,DESC">الأحدث أولاً</option>
+                      <option value="receiptDate,ASC">الأقدم أولاً</option>
+                      <option value="totalAmount,DESC">الأعلى مبلغاً</option>
+                      <option value="totalAmount,ASC">الأقل مبلغاً</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-actions">
+                <button type="button" class="pos-btn pos-btn-neutral" (click)="onClearFilters()">
+                  مسح
+                </button>
+                <button type="button" class="pos-btn pos-btn-primary" (click)="onApplyFilters()">
+                  <span class="material-icons-outlined">search</span>
+                  <span>تطبيق</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="list-viewport">
+      @if (historyLoading()) {
+        <div class="loading-skeleton">
+          @for (item of [1, 2, 3, 4, 5]; track item) {
+            <div class="skeleton-card">
+              <div class="skeleton-line full"></div>
+              <div class="skeleton-line short"></div>
+            </div>
+          }
+        </div>
+      } @else if (sidebarActiveTab() === 'PERMANENT') {
+        <div class="receipt-list">
+          @for (r of filteredReceipts(); track r.id) {
+            <div
+              class="receipt-card"
+              [class.active]="currentReceipt()?.id === r.id"
+              [class.void-card]="r.receiptType === 'VOID' || r.status === 'VOIDED'"
+              [class.return-card]="r.receiptType === 'RETURN' || r.status === 'PARTIALLY_RETURNED'"
+              (click)="onSelectHistoryReceipt(r.id)"
+            >
+              <div class="card-main">
+                <span class="receipt-id" dir="ltr">#{{ r.receiptCode }}</span>
+                <span class="receipt-total">{{ r.totalAmount | number:'1.2-2' }} جنيه</span>
+              </div>
+              <div class="card-sub">
+                <div class="card-sub-meta">
+                  <span class="receipt-time">{{ formatSidebarDate(r.receiptDate) }}</span>
+                  @if (getReceiptTypeBadge(r.receiptType); as typeBadge) {
+                    <span class="pos-badge" [class]="typeBadge.cssClass">{{ typeBadge.label }}</span>
+                  }
+                  @if (getReceiptStatusBadge(r.status, r.receiptType); as statusBadge) {
+                    @if (r.status !== 'SAVED') {
+                      <span class="pos-badge" [class]="statusBadge.cssClass">{{ statusBadge.label }}</span>
+                    }
+                  }
+                </div>
+                <span class="pay-method" [class.cash]="r.paymentMethod === 'CASH'">
+                  {{ getPaymentLabel(r.paymentMethod) }}
+                </span>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-results">
+              <span class="material-icons-outlined">receipt_long</span>
+              <p>لا توجد فواتير مطابقة</p>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="receipt-list">
+          @for (r of temporaryReceipts(); track r.id) {
+            <div
+              class="receipt-card temporary-card"
+              [class.active]="currentReceipt()?.id === r.id"
+              (click)="onSelectTemporaryReceipt(r.id)"
+            >
+              <div class="card-main">
+                <div class="temp-id-badge">
+                  <span class="material-icons-outlined temp-icon">pause_circle_outline</span>
+                  <span class="receipt-id" dir="ltr">#{{ r.receiptCode }}</span>
+                </div>
+                <span class="receipt-total">{{ r.totalAmount | number:'1.2-2' }} جنيه</span>
+              </div>
+              <div class="card-sub">
+                <div class="card-sub-meta">
+                  <span class="receipt-time">{{ formatSidebarDate(r.receiptDate) }}</span>
+                  @if (r.totalItems) {
+                    <span class="item-count-chip">{{ r.totalItems }} أصناف</span>
+                  }
+                  @if (r.customerName) {
+                    <span class="customer-chip">{{ r.customerName }}</span>
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="pos-btn-icon pos-btn-danger"
+                  (click)="onDeleteTemporaryReceipt($event, r.id)"
+                  title="حذف الفاتورة المؤقتة"
+                  aria-label="حذف الفاتورة المؤقتة"
+                >
+                  <span class="material-icons-outlined">delete_outline</span>
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-results">
+              <span class="material-icons-outlined">pending_actions</span>
+              <p>لا توجد فواتير مؤقتة</p>
+              <span class="empty-subtext">الفواتير المحفوظة مؤقتاً ستظهر هنا لمتابعتها لاحقاً</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </aside>
+
+  <!-- ================================================= -->
+  <!-- MAIN CONTENT AREA                                 -->
+  <!-- ================================================= -->
+  <main class="main-content">
+
+    <!-- ACTION BAR -->
+    <div class="action-bar-container">
+      <button
+        type="button"
+        class="pos-btn pos-btn-outline"
+        (click)="onToggleRightSidebar()"
+      >
+        <span class="material-icons-outlined">receipt_long</span>
+        <span>الفواتير</span>
+      </button>
+
+      <div class="main-actions-bar">
+        @if (mode() === 'VIEW') {
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            (click)="onPrint()"
+            [disabled]="isBusy() || !currentReceipt()?.id"
+          >
+            <span class="material-icons-outlined">print</span>
+            <span>طباعة <span class="shortcut">(F12)</span></span>
+          </button>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            (click)="onPreviewReceipt()"
+            [disabled]="isBusy() || !currentReceipt()?.id"
+            title="معاينة الفاتورة"
+          >
+            <span class="material-icons-outlined">visibility</span>
+            <span>معاينة</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            (click)="onSaveAndPrint()"
+            [disabled]="isBusy() || hasStockErrors() || cartItems().length === 0"
+          >
+            <span class="material-icons-outlined">print</span>
+            <span>حفظ وطباعة <span class="shortcut">(F12)</span></span>
+          </button>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-outline"
+            (click)="onSave()"
+            [disabled]="isBusy() || hasStockErrors() || cartItems().length === 0"
+          >
+            <span class="material-icons-outlined">save</span>
+            <span>حفظ <span class="shortcut">(F11)</span></span>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="pos-btn pos-btn-outline"
+          (click)="onNew()"
+          [disabled]="isBusy()"
+        >
+          <span class="material-icons-outlined">add_circle_outline</span>
+          <span>جديد <span class="shortcut">(F1)</span></span>
+        </button>
+
+        @if (isEditableMode()) {
+          <div class="temporary-actions-group">
+            <button
+              type="button"
+              class="pos-btn btn-temp-save"
+              (click)="onTemporarySave()"
+              [disabled]="isBusy() || distinctItemsCount() === 0"
+              title="حفظ مؤقت"
+            >
+              <span class="material-icons-outlined">pause_circle_outline</span>
+              <span>حفظ مؤقت</span>
+            </button>
+
+            <button
+              type="button"
+              class="pos-btn btn-temp-list"
+              (click)="onOpenDraftsSidebar()"
+              title="الفواتير المؤقتة"
+            >
+              <span class="material-icons-outlined">pending_actions</span>
+              <span class="temporary-badge">{{ draftsCount() }}</span>
+            </button>
+          </div>
+        }
+
+        @if (canVoidOrReturn()) {
+          <div class="reversal-actions-group">
+            <button
+              type="button"
+              class="pos-btn btn-partial-return"
+              (click)="onOpenReturnModal()"
+              [disabled]="isBusy()"
+            >
+              <span class="material-icons-outlined">assignment_return</span>
+              <span>مرتجع جزئي</span>
+            </button>
+
+            <button
+              type="button"
+              class="pos-btn pos-btn-danger"
+              (click)="onVoidReceipt()"
+              [disabled]="isBusy()"
+            >
+              <span class="material-icons-outlined">cancel</span>
+              <span>إلغاء فاتورة</span>
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- HEADER GREEN TOTALS CARD -->
+      <div class="header-total-card">
+        <div class="header-metrics-group">
+          <div class="metric-item" title="عدد الأصناف">
+            <span class="metric-label">الأصناف</span>
+            <span class="metric-value">{{ distinctItemsCount() }}</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item" title="إجمالي الكمية">
+            <span class="metric-label">القطع</span>
+            <span class="metric-value">{{ totalQuantity() }}</span>
+          </div>
+        </div>
+
+        <div class="header-amount-card">
+          <div class="amount-display" dir="ltr">
+            <span class="total-integer">{{ formattedTotalParts().integerPart }}</span>
+            <span class="total-decimal">{{ formattedTotalParts().decimalPart }}</span>
+            <span class="total-currency">جنيه</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECEIPT WORKSPACE -->
+    <div class="receipt-workspace">
+
+      <!-- NAVIGATION & HEADER INFO ROW -->
+      <div class="receipt-navigation-row">
+        <button
+          type="button"
+          class="nav-btn"
+          (click)="onPreviousReceipt()"
+          [disabled]="isBusy() || !canNavigatePrevious()"
+          title="الفاتورة السابقة"
+        >
+          <span class="material-icons-outlined">keyboard_arrow_right</span>
+          <span class="nav-label">السابقة</span>
+        </button>
+
+        <div class="receipt-cards-area">
+          @if (!showPaymentScreen()) {
+            <!-- Invoice Info Card -->
+            <div class="compact-card primary-card">
+              <div class="compact-header">
+                <span class="material-icons-outlined icon">receipt_long</span>
+                <span class="title">الفاتورة</span>
+
+                @if (mode() === 'DRAFT_EDIT') {
+                  <span class="pos-badge pos-badge-warning">مسودة قيد التعديل</span>
+                }
+                @if (mode() === 'VIEW' && currentReceipt(); as rec) {
+                  @if (getReceiptTypeBadge(rec.receiptType); as typeBadge) {
+                    <span class="pos-badge" [class]="typeBadge.cssClass">{{ typeBadge.label }}</span>
+                  }
+                  @if (getReceiptStatusBadge(rec.status, rec.receiptType); as statusBadge) {
+                    <span class="pos-badge" [class]="statusBadge.cssClass">{{ statusBadge.label }}</span>
+                  }
+                  @if (rec.originalReceiptId) {
+                    <button
+                      type="button"
+                      class="original-link-btn"
+                      (click)="onJumpToOriginalReceipt(rec.originalReceiptId)"
+                      title="الانتقال إلى الفاتورة الأصلية"
+                    >
+                      <span class="material-icons-outlined">link</span>
+                      <span>الفاتورة الأصلية</span>
+                    </button>
+                  }
+                }
+              </div>
+
+              <div class="inline-fields">
+                <div class="inline-field">
+                  <span class="label">رقم:</span>
+                  <span class="value fw-bold" dir="ltr">{{ currentReceipt()?.receiptNumber || '-' }}</span>
+                </div>
+                <div class="inline-field">
+                  <span class="label">تاريخ:</span>
+                  <span class="value" dir="ltr">
+                    {{ (currentReceipt()?.receiptDate || currentReceipt()?.createdAt || today) | date:'yyyy/MM/dd HH:mm' }}
+                  </span>
+                </div>
+                <div class="inline-field">
+                  <span class="label">دفع:</span>
+                  @if (mode() === 'VIEW') {
+                    <span class="pos-badge pos-badge-primary">
+                      {{ getPaymentLabel(currentReceipt()?.paymentMethod) }}
+                    </span>
+                  } @else {
+                    <select
+                      class="pos-input inline-select"
+                      [value]="draftHeader().paymentMethod"
+                      (change)="onPaymentMethodChange($event)"
+                    >
+                      @for (method of activePaymentMethods; track method) {
+                        <option [value]="method">{{ getPaymentLabel(method) }}</option>
+                      }
+                    </select>
+
+                    @if (draftHeader().paymentMethod === 'CASH') {
+                      <button
+                        type="button"
+                        class="calc-trigger-btn"
+                        (click)="onOpenPaymentScreenManual()"
+                        title="حساب المتبقي نقداً (شاشة الدفع)"
+                        aria-label="حساب المتبقي نقداً"
+                      >
+                        <span class="material-icons-outlined">calculate</span>
+                      </button>
+                    }
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Customer Info Card -->
+            <div class="compact-card secondary-card">
+              <div class="compact-header">
+                <span class="material-icons-outlined icon">person</span>
+                <span class="title">العميل</span>
+              </div>
+              <div class="inline-fields">
+                <div class="inline-field">
+                  <span class="label">الاسم:</span>
+                  @if (mode() === 'VIEW') {
+                    <span class="value customer-ellipsis">{{ currentReceipt()?.customerName || 'عميل نقدي' }}</span>
+                  } @else {
+                    <input
+                      type="text"
+                      class="pos-input inline-text-input"
+                      [value]="draftHeader().customerName"
+                      (input)="onCustomerNameChange($event)"
+                      placeholder="عميل نقدي"
+                    />
+                  }
+                </div>
+
+                <div class="inline-field">
+                  <span class="label">هاتف:</span>
+                  @if (mode() === 'VIEW') {
+                    <span class="value" dir="ltr">{{ currentReceipt()?.customerPhone || '-------' }}</span>
+                  } @else {
+                    <input
+                      type="text"
+                      class="pos-input inline-text-input"
+                      [value]="draftHeader().customerPhone"
+                      (input)="onCustomerPhoneChange($event)"
+                      placeholder="-------"
+                      dir="ltr"
+                    />
+                  }
+                </div>
+              </div>
+            </div>
+          } @else {
+            <!-- Payment Screen Overlay -->
+            <div class="payment-overlay">
+              <div class="payment-stat paid">
+                <div class="payment-label">المدفوع نقداً</div>
+                <input
+                  #paidInput
+                  type="number"
+                  class="paid-amount-input no-spinner"
+                  [value]="paidAmount() || ''"
+                  (input)="onPaidAmountChange($event)"
+                  (keydown.enter)="onPaymentInputEnter($event)"
+                  placeholder="0.00"
+                />
+              </div>
+
+              <div class="payment-stat total">
+                <div class="payment-label">إجمالي الفاتورة</div>
+                <div class="payment-value" dir="ltr">{{ finalTotal() | number:'1.2-2' }}</div>
+              </div>
+
+              <div class="payment-stat change">
+                <div class="payment-label">المتبقي (صرف)</div>
+                <div class="payment-value" dir="ltr">{{ changeAmount() | number:'1.2-2' }}</div>
+              </div>
+
+              <div class="payment-overlay-actions">
+                <button
+                  type="button"
+                  class="pos-btn pos-btn-primary"
+                  (click)="onConfirmPayment()"
+                  [disabled]="isBusy()"
+                >
+                  <span class="material-icons-outlined">check</span>
+                  <span>تأكيد</span>
+                </button>
+                <button
+                  type="button"
+                  class="pos-btn-icon pos-btn-danger"
+                  (click)="onClosePaymentScreen()"
+                  title="إلغاء (Esc)"
+                  aria-label="إغلاق شاشة الدفع"
+                >
+                  <span class="material-icons-outlined">close</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="nav-btn"
+          (click)="onNextReceipt()"
+          [disabled]="isBusy() || !canNavigateNext()"
+          title="الفاتورة التالية"
+        >
+          <span class="material-icons-outlined">keyboard_arrow_left</span>
+          <span class="nav-label">التالية</span>
+        </button>
+      </div>
+
+      <!-- RECEIPT ITEMS TABLE -->
+      <div class="table-section">
+        <div class="table-container pos-card">
+          <div class="table-header">
+            <div class="th-cell num-col">#</div>
+            <div class="th-cell name-col">اسم الصنف</div>
+            <div class="th-cell price-col">السعر</div>
+            <div class="th-cell qty-col">الكمية</div>
+            <div class="th-cell total-col">الإجمالي</div>
+            @if (isEditableMode()) {
+              <div class="th-cell balance-col">الرصيد المتبقي</div>
+              <div class="th-cell actions-col">حذف</div>
+            }
+          </div>
+
+          <div class="table-body">
+            @for (item of cartItems(); track item.lineKey; let i = $index) {
+              <div class="table-row" [class.stock-error-row]="!!item.stockError">
+                <button
+                  type="button"
+                  class="td-cell num-col copy-barcode"
+                  [attr.title]="item.scannedBarcode || null"
+                  aria-label="نسخ باركود الصنف"
+                  (click)="copyProductBarcode(item.scannedBarcode)"
+                >
+                  {{ i + 1 }}
+                </button>
+
+                <div class="td-cell name-col">
+                  <div
+                    class="name-cell-content"
+                    tabindex="-1"
+                    [attr.data-row]="i"
+                    [attr.data-col]="'name'"
+                    (keydown)="onTableKeyDown($event, i, 'name')"
+                  >
+                    <div class="name-line">
+                      <span class="product-name-text">{{ item.productName }}</span>
+                      @if (item.scannedBarcode) {
+                        <span class="scanned-barcode-chip" dir="ltr">{{ item.scannedBarcode }}</span>
+                      }
+                      @if (mode() === 'VIEW' && (item.alreadyReturnedQuantity ?? 0) > 0) {
+                        <span class="pos-badge pos-badge-warning">
+                          مرتجع: {{ item.alreadyReturnedQuantity }}
+                        </span>
+                      }
+                    </div>
+                    @if (item.stockError) {
+                      <span class="stock-error-msg">{{ item.stockError }}</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="td-cell price-col">
+                  @if (isEditableMode() && isAdmin()) {
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="pos-input cell-input no-spinner"
+                      [value]="item.sellingPrice"
+                      [attr.data-row]="i"
+                      [attr.data-col]="'sellingPrice'"
+                      (input)="onInlineFieldChange(item, 'sellingPrice', $event)"
+                      (blur)="onInlineFieldChange(item, 'sellingPrice', $event, true)"
+                      (keydown.enter)="onInlineFieldEnter(item, 'sellingPrice', $event)"
+                      (keydown)="onTableKeyDown($event, i, 'sellingPrice')"
+                      (focus)="onFieldFocus($event)"
+                    />
+                  } @else {
+                    <div
+                      class="cell-readonly"
+                      tabindex="-1"
+                      [attr.data-row]="i"
+                      [attr.data-col]="'sellingPrice'"
+                      (keydown)="onTableKeyDown($event, i, 'sellingPrice')"
+                    >
+                      {{ item.sellingPrice | number:'1.2-2' }}
+                    </div>
+                  }
+                </div>
+
+                <div class="td-cell qty-col">
+                  <div class="qty-stepper" [class.qty-error]="!!item.stockError">
+                    @if (isEditableMode()) {
+                      <button
+                        type="button"
+                        class="stepper-btn"
+                        (click)="onStepQuantity(item, -1)"
+                        aria-label="إنقاص الكمية"
+                      >
+                        -
+                      </button>
+                      <input
+                        #rowQtyInput
+                        type="text"
+                        inputmode="decimal"
+                        class="pos-input cell-input qty-input no-spinner"
+                        [value]="item.quantity"
+                        [attr.data-line-key]="item.lineKey"
+                        [attr.data-row]="i"
+                        [attr.data-col]="'quantity'"
+                        (input)="onQuantityInput()"
+                        (keydown)="onQuantityKeyDown(item, $event, i)"
+                        (blur)="onQuantityBlur(item, $event)"
+                        (focus)="onQuantityFocus($event)"
+                      />
+                      <button
+                        type="button"
+                        class="stepper-btn"
+                        (click)="onStepQuantity(item, 1)"
+                        aria-label="زيادة الكمية"
+                      >
+                        +
+                      </button>
+                    } @else {
+                      <div
+                        class="cell-readonly"
+                        tabindex="-1"
+                        [attr.data-row]="i"
+                        [attr.data-col]="'quantity'"
+                        (keydown)="onTableKeyDown($event, i, 'quantity')"
+                      >
+                        {{ item.quantity }}
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <div class="td-cell total-col fw-bold">
+                  @if (isEditableMode()) {
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="pos-input cell-input total-input no-spinner"
+                      [value]="item.total"
+                      [readonly]="!item.sellingPrice"
+                      [attr.data-row]="i"
+                      [attr.data-col]="'total'"
+                      (input)="onInlineFieldChange(item, 'total', $event)"
+                      (blur)="onInlineFieldChange(item, 'total', $event, true)"
+                      (keydown.enter)="onInlineFieldEnter(item, 'total', $event)"
+                      (keydown)="onTableKeyDown($event, i, 'total')"
+                      (focus)="onFieldFocus($event)"
+                    />
+                  } @else {
+                    <div
+                      class="cell-readonly"
+                      tabindex="-1"
+                      [attr.data-row]="i"
+                      [attr.data-col]="'total'"
+                      (keydown)="onTableKeyDown($event, i, 'total')"
+                    >
+                      {{ item.total | number:'1.2-2' }}
+                    </div>
+                  }
+                </div>
+
+                @if (isEditableMode()) {
+                  <div class="td-cell balance-col" [class.balance-negative]="item.remainingStock < 0">
+                    {{ item.product.type === 'service' ? 'خدمة' : item.remainingStock }}
+                  </div>
+
+                  <div class="td-cell actions-col">
+                    <button
+                      type="button"
+                      class="pos-btn-icon pos-btn-danger"
+                      (click)="onRemoveCartItem(item.lineKey)"
+                      title="حذف الصنف"
+                      aria-label="حذف الصنف"
+                    >
+                      <span class="material-icons-outlined">delete</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            } @empty {
+              <div class="empty-state">
+                <span class="material-icons-outlined">shopping_cart</span>
+                <p>لا توجد أصناف في الفاتورة الحالية — امسح باركود أو اضغط Enter للبحث</p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- BARCODE / SEARCH INPUT ROW -->
+        @if (isEditableMode()) {
+          <form
+            [formGroup]="barcodeForm"
+            (ngSubmit)="$event.preventDefault()"
+            class="compact-search-row"
+          >
+            <div class="search-field-wrapper">
+              <input
+                #searchInput
+                type="text"
+                formControlName="barcode"
+                class="pos-input search-input"
+                placeholder="مسح باركود أو كتابة اسم/كود الصنف (Enter للبحث)"
+                autocomplete="off"
+                (keydown)="onSearchKeyDown($event)"
+                (dblclick)="onSearchDoubleClick($event)"
+              />
+              <button
+                type="button"
+                class="search-icon-button"
+                (click)="onSearchClicked()"
+                aria-label="بحث عن منتج"
+              >
+                <span class="material-icons-outlined">search</span>
+              </button>
+
+              @if (barcodeNotFound(); as missingCode) {
+                <div class="barcode-not-found-alert">
+                  <span class="material-icons-outlined alert-icon">error_outline</span>
+                  <span class="alert-text">
+                    الصنف غير مسجل بالباركود: <strong dir="ltr">{{ missingCode }}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    class="pos-btn-icon"
+                    (click)="barcodeNotFound.set(null)"
+                    aria-label="إغلاق التنبيه"
+                  >
+                    <span class="material-icons-outlined">close</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </form>
+        }
+      </div>
+    </div>
+
+    <!-- ================================================= -->
+    <!-- PRODUCT SEARCH POPUP (SHARED COMMON COMPONENT)    -->
+    <!-- ================================================= -->
+    <app-product-search-popup
+      [isOpen]="popupOpen()"
+      [products]="products()"
+      [loading]="catalogLoading()"
+      [initialQuery]="popupInitialQuery()"
+      (productSelected)="onPopupProductSelected($event)"
+      (closed)="onPopupClosed()"
+    ></app-product-search-popup>
+
+    <!-- ================================================= -->
+    <!-- MODAL 1: REFILL STEP 1 (SOURCE & QUANTITY)        -->
+    <!-- ================================================= -->
+    @if (refillState().step === 'select' && refillState().product; as refillProd) {
+      <div class="pos-modal-backdrop" (click)="state.cancelRefill()">
+        <div
+          class="pos-modal refill-modal"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="pos-modal-header">
+            <h2 class="pos-modal-title">
+              <span class="material-icons-outlined title-icon">inventory_2</span>
+              <span>إعادة تعبئة المخزون</span>
+            </h2>
+            <button
+              type="button"
+              class="pos-btn-icon pos-btn-danger"
+              (click)="state.cancelRefill()"
+              aria-label="إغلاق"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="pos-modal-body refill-body">
+            @if (refillProd.refillOptions.length > 1) {
+              <div class="refill-source-selector">
+                <span class="field-caption">اختر مصدر التعبئة:</span>
+                <div class="refill-source-chips">
+                  @for (opt of refillProd.refillOptions; track opt.parentProductId) {
+                    <button
+                      type="button"
+                      class="pos-btn"
+                      [class.pos-btn-primary]="opt.parentProductId === refillState().selectedParentId"
+                      [class.pos-btn-neutral]="opt.parentProductId !== refillState().selectedParentId"
+                      (click)="state.selectRefillParent(opt.parentProductId)"
+                    >
+                      {{ opt.parentProductName }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="refill-card">
+              <div class="refill-card-row">
+                <span class="field-caption">السحب من</span>
+                <strong>{{ selectedRefillOption()?.parentProductName }}</strong>
+              </div>
+              <div class="refill-card-row muted">
+                <span>الرصيد المتاح بالمصدر:</span>
+                <strong>{{ refillParentMaxUnits() }}</strong>
+              </div>
+
+              <div class="refill-stepper-row">
+                <button
+                  type="button"
+                  class="pos-btn pos-btn-neutral"
+                  (click)="state.decrementRefillParentUnits()"
+                  [disabled]="refillState().parentUnits <= 1 || refillParentMaxUnits() <= 0"
+                  aria-label="إنقاص"
+                >
+                  <span class="material-icons-outlined">remove</span>
+                </button>
+                <input
+                  type="number"
+                  class="pos-input refill-units-input no-spinner"
+                  [ngModel]="refillState().parentUnits"
+                  (ngModelChange)="state.setRefillParentUnits($event)"
+                  (blur)="state.normalizeRefillParentUnits()"
+                  [min]="1"
+                  [max]="refillParentMaxUnits()"
+                  [disabled]="refillParentMaxUnits() <= 0"
+                />
+                <button
+                  type="button"
+                  class="pos-btn pos-btn-neutral"
+                  (click)="state.incrementRefillParentUnits()"
+                  [disabled]="refillState().parentUnits >= refillParentMaxUnits() || refillParentMaxUnits() <= 0"
+                  aria-label="زيادة"
+                >
+                  <span class="material-icons-outlined">add</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="refill-card refill-receive-card">
+              <div class="refill-receive-info">
+                <span class="field-caption">سيتم إضافة إلى</span>
+                <strong>{{ refillProd.name }}</strong>
+              </div>
+              <span class="pos-badge pos-badge-success refill-added-pill" dir="ltr">
+                +{{ refillChildUnitsAdded() }}
+              </span>
+            </div>
+
+            @if (refillParentMaxUnits() <= 0) {
+              <div class="inline-alert inline-alert-danger">
+                <span class="material-icons-outlined">error_outline</span>
+                <span>رصيد المنتج المصدر ({{ selectedRefillOption()?.parentProductName }}) غير كافٍ للتعبئة.</span>
+              </div>
+            } @else if (refillParentRemainingAfter() < 0) {
+              <div class="inline-alert inline-alert-warning">
+                <span class="material-icons-outlined">warning</span>
+                <span>الكمية المحددة تتجاوز الرصيد المتاح للمصدر.</span>
+              </div>
+            }
+          </div>
+
+          <div class="pos-modal-footer">
+            <button type="button" class="pos-btn pos-btn-neutral" (click)="state.cancelRefill()">
+              إلغاء
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-primary"
+              (click)="onConfirmRefill()"
+              [disabled]="
+                refillParentMaxUnits() <= 0 ||
+                refillState().parentUnits < 1 ||
+                refillChildUnitsAdded() < 1 ||
+                refillParentRemainingAfter() < 0 ||
+                refillState().isSubmitting
+              "
+            >
+              <span class="material-icons-outlined">check_circle</span>
+              <span>{{ refillState().isSubmitting ? 'جاري التحقق...' : 'تأكيد وتعبئة' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ================================================= -->
+    <!-- MODAL 2: REFILL STEP 2 (PRICING CHANGE APPROVAL)  -->
+    <!-- ================================================= -->
+    @if (refillState().step === 'pricing' && refillState().validation; as pricing) {
+      <div class="pos-modal-backdrop" (click)="state.cancelRefill()">
+        <div
+          class="pos-modal refill-modal"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="pos-modal-header warning-header">
+            <h2 class="pos-modal-title">
+              <span class="material-icons-outlined warning-icon">price_change</span>
+              <span>تأكيد تعديل التسعير بعد التعبئة</span>
+            </h2>
+            <button
+              type="button"
+              class="pos-btn-icon pos-btn-danger"
+              (click)="state.cancelRefill()"
+              aria-label="إغلاق"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="pos-modal-body refill-body">
+            <table class="pos-table pricing-diff-table">
+              <thead>
+                <tr>
+                  <th>البند</th>
+                  <th>الحالي</th>
+                  <th>الجديد</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>سعر الشراء</td>
+                  <td dir="ltr">{{ pricing.currentBuyingPrice | number:'1.2-2' }}</td>
+                  <td class="price-new" dir="ltr">{{ pricing.newBuyingPrice | number:'1.2-2' }}</td>
+                </tr>
+                <tr>
+                  <td>سعر البيع</td>
+                  <td dir="ltr">{{ pricing.currentSellingPrice | number:'1.2-2' }}</td>
+                  <td class="price-new" dir="ltr">{{ pricing.proposedSellingPrice | number:'1.2-2' }}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="markup-summary-bar">
+              <span class="material-icons-outlined">percent</span>
+              <span>هامش الربح المحفوظ:</span>
+              <strong dir="ltr">{{ pricing.currentMarkupPercentage }}%</strong>
+            </div>
+
+            <p class="refill-note">
+              سيتم تحديث تكلفة الشراء وسعر البيع لهذا الفرع فقط مع الحفاظ على نسبة هامش الربح الحالية.
+            </p>
+          </div>
+
+          <div class="pos-modal-footer">
+            <button type="button" class="pos-btn pos-btn-neutral" (click)="state.cancelRefill()">
+              إلغاء
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-primary"
+              (click)="onExecuteRefillWithPricing()"
+              [disabled]="refillState().isSubmitting"
+            >
+              <span class="material-icons-outlined">done_all</span>
+              <span>{{ refillState().isSubmitting ? 'جاري التنفيذ...' : 'موافق وتنفيذ' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ================================================= -->
+    <!-- MODAL 3: PARTIAL RETURN MODAL                     -->
+    <!-- ================================================= -->
+    @if (returnState().isOpen && returnState().receipt; as origReceipt) {
+      <div class="pos-modal-backdrop" (click)="state.closeReturnDialog()">
+        <div
+          class="pos-modal return-modal"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="pos-modal-header">
+            <h2 class="pos-modal-title">
+              <span class="material-icons-outlined title-icon">assignment_return</span>
+              <span>مرتجع فاتورة #{{ origReceipt.receiptNumber }}</span>
+            </h2>
+            <button
+              type="button"
+              class="pos-btn-icon pos-btn-danger"
+              (click)="state.closeReturnDialog()"
+              aria-label="إغلاق"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="pos-modal-body return-body">
+            <div class="return-toolbar">
+              <div class="return-payment-field">
+                <label>طريقة رد المبلغ:</label>
+                <select
+                  class="pos-input compact-input"
+                  [value]="returnState().paymentMethod"
+                  (change)="state.updateReturnPaymentMethod($any($event.target).value)"
+                >
+                  @for (method of activePaymentMethods; track method) {
+                    <option [value]="method">{{ getPaymentLabel(method) }}</option>
+                  }
+                </select>
+              </div>
+
+              <button
+                type="button"
+                class="pos-btn pos-btn-outline"
+                (click)="state.setReturnAllRemaining()"
+              >
+                <span class="material-icons-outlined">select_all</span>
+                <span>تحديد كامل المتبقي</span>
+              </button>
+            </div>
+
+            <div class="return-table-wrap">
+              <table class="pos-table">
+                <thead>
+                  <tr>
+                    <th>الصنف</th>
+                    <th>المباع</th>
+                    <th>تم إرجاعه</th>
+                    <th>المتبقي للإرجاع</th>
+                    <th>كمية المرتجع</th>
+                    <th>القيمة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of returnState().lines; track line.receiptItemId) {
+                    <tr>
+                      <td>
+                        <div class="return-product-name">{{ line.productName }}</div>
+                        <div class="return-barcode" dir="ltr">{{ line.scannedBarcode }}</div>
+                      </td>
+                      <td>{{ line.soldQuantity }}</td>
+                      <td>{{ line.alreadyReturnedQuantity }}</td>
+                      <td>
+                        <span
+                          class="pos-badge"
+                          [class.pos-badge-primary]="line.returnableQuantity > 0"
+                          [class.pos-badge-neutral]="line.returnableQuantity <= 0"
+                        >
+                          {{ line.returnableQuantity }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="return-qty-control">
+                          <input
+                            type="number"
+                            class="pos-input return-qty-input no-spinner"
+                            [ngModel]="line.returnQuantity"
+                            (ngModelChange)="state.updateReturnLineQuantity(line.receiptItemId, $event)"
+                            [min]="0"
+                            [max]="line.returnableQuantity"
+                            step="any"
+                            [disabled]="line.returnableQuantity <= 0"
+                          />
+                          @if (line.returnableQuantity > 0) {
+                            <button
+                              type="button"
+                              class="pos-btn pos-btn-neutral btn-mini"
+                              (click)="state.updateReturnLineQuantity(line.receiptItemId, line.returnableQuantity)"
+                            >
+                              الكل
+                            </button>
+                          }
+                        </div>
+                      </td>
+                      <td class="fw-bold" dir="ltr">
+                        {{ (line.returnQuantity * line.sellingPrice) | number:'1.2-2' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="return-summary-bar">
+              <span>إجمالي المرتجع المتوقع:</span>
+              <strong dir="ltr">{{ returnTotalPreview() | number:'1.2-2' }} جنيه</strong>
+            </div>
+          </div>
+
+          <div class="pos-modal-footer">
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              (click)="state.closeReturnDialog()"
+            >
+              إلغاء
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-primary"
+              (click)="onSubmitReturn()"
+              [disabled]="!hasValidReturnSelection() || returnState().isSubmitting"
+            >
+              <span class="material-icons-outlined">assignment_return</span>
+              <span>{{ returnState().isSubmitting ? 'جاري التسجيل...' : 'تأكيد المرتجع' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ================================================= -->
+    <!-- MODAL 4: IN-PROGRESS RECEIPT CONFIRMATION         -->
+    <!-- ================================================= -->
+    @if (showNewReceiptConfirmDialog()) {
+      <div class="pos-modal-backdrop" (click)="onCancelNewReceiptDialog()">
+        <div
+          class="pos-modal choice-modal"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="pos-modal-header">
+            <h2 class="pos-modal-title">
+              <span class="material-icons-outlined title-icon">pending_actions</span>
+              <span>فاتورة قيد المعالجة</span>
+            </h2>
+            <button
+              type="button"
+              class="pos-btn-icon pos-btn-danger"
+              (click)="onCancelNewReceiptDialog()"
+              aria-label="إغلاق"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="pos-modal-body">
+            <p class="modal-prompt">
+              {{
+                pendingReceiptAction() === 'PREVIOUS'
+                  ? 'ماذا تريد أن تفعل بالفاتورة الحالية قبل الانتقال للفواتير السابقة؟'
+                  : 'ماذا تريد أن تفعل بالفاتورة الحالية قبل بدء فاتورة جديدة؟'
+              }}
+            </p>
+
+            <div class="choice-actions-stacked">
+              <button
+                type="button"
+                class="choice-btn choice-btn--temp"
+                (click)="onConfirmNewWithTempSave()"
+              >
+                <span class="material-icons-outlined">pause_circle_outline</span>
+                <div class="choice-text">
+                  <strong>حفظ مؤقت</strong>
+                  <span>حفظ الفاتورة كمسودة لاستئنافها لاحقاً دون خصم مخزون</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="choice-btn choice-btn--permanent"
+                (click)="onConfirmNewWithPermanentSave()"
+                [disabled]="hasStockErrors()"
+              >
+                <span class="material-icons-outlined">check_circle_outline</span>
+                <div class="choice-text">
+                  <strong>حفظ نهائي</strong>
+                  <span>إتمام البيع وخصم المخزون وتسجيل الدفع</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="choice-btn choice-btn--danger"
+                (click)="onConfirmNewWithDiscard()"
+              >
+                <span class="material-icons-outlined">delete_outline</span>
+                <div class="choice-text">
+                  <strong>حذف / تجاهل</strong>
+                  <span>تجاهل الفاتورة الحالية ومسح محتوياتها</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="pos-modal-footer">
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              (click)="onCancelNewReceiptDialog()"
+            >
+              إلغاء والعودة للفاتورة
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ================================================= -->
+    <!-- MODAL 5: DRAFT CONFLICT DIALOG                    -->
+    <!-- ================================================= -->
+    @if (showDraftConflictDialog()) {
+      <div class="pos-modal-backdrop" (click)="onCancelDraftConflict()">
+        <div
+          class="pos-modal choice-modal"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="pos-modal-header warning-header">
+            <h2 class="pos-modal-title">
+              <span class="material-icons-outlined warning-icon">warning</span>
+              <span>استبدال الفاتورة الحالية</span>
+            </h2>
+            <button
+              type="button"
+              class="pos-btn-icon pos-btn-danger"
+              (click)="onCancelDraftConflict()"
+              aria-label="إغلاق"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="pos-modal-body">
+            <p class="modal-prompt">
+              توجد أصناف قيد الإدخال حالياً. قبل فتح الفاتورة المؤقتة، ماذا تريد أن تفعل بالأصناف الحالية؟
+            </p>
+
+            <div class="choice-actions-stacked">
+              <button
+                type="button"
+                class="choice-btn choice-btn--temp"
+                (click)="onConflictSaveCurrentTemp()"
+              >
+                <span class="material-icons-outlined">pause_circle_outline</span>
+                <div class="choice-text">
+                  <strong>حفظ الفاتورة الحالية مؤقتاً أولاً</strong>
+                  <span>حفظ الأصناف الحالية كمسودة ثم فتح الفاتورة المحددة</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="choice-btn choice-btn--danger"
+                (click)="onConflictDiscardCurrent()"
+              >
+                <span class="material-icons-outlined">delete_outline</span>
+                <div class="choice-text">
+                  <strong>تجاهل الفاتورة الحالية وفتح المحددة</strong>
+                  <span>مسح الأصناف الحالية وفتح الفاتورة المؤقتة مباشرة</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="pos-modal-footer">
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              (click)="onCancelDraftConflict()"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ================================================= -->
+    <!-- MODAL 6: RECEIPT HTML PREVIEW                     -->
+    <!-- ================================================= -->
+    @if (previewHtml(); as htmlDoc) {
+      <div class="pos-modal-backdrop" (click)="onClosePreview()">
+        <div
+          class="pos-modal preview-modal"
+          (click)="$event.stopPropagation()"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div class="pos-modal-header">
+            <h2 class="pos-modal-title">
+              <span class="material-icons-outlined title-icon">receipt</span>
+              <span>معاينة فاتورة #{{ previewReceiptNumber() }}</span>
+            </h2>
+            <button
+              type="button"
+              class="pos-btn-icon pos-btn-danger"
+              (click)="onClosePreview()"
+              aria-label="إغلاق"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          </div>
+
+          <div class="pos-modal-body preview-body">
+            <iframe
+              class="receipt-preview-frame"
+              [srcdoc]="htmlDoc"
+              title="معاينة الفاتورة"
+              sandbox="allow-same-origin"
+            ></iframe>
+          </div>
+
+          <div class="pos-modal-footer">
+            <button type="button" class="pos-btn pos-btn-neutral" (click)="onClosePreview()">
+              إغلاق
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-primary"
+              (click)="onPrint()"
+              [disabled]="isPrinting()"
+            >
+              <span class="material-icons-outlined">print</span>
+              <span>طباعة</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </main>
+
+  <!-- ================================================= -->
+  <!-- LEFT SIDEBAR: APP NAVIGATION                      -->
+  <!-- ================================================= -->
+  <app-sidebar
+    [expanded]="leftSidebarExpanded()"
+    [cashierName]="cashierDisplayName()"
+    (toggle)="onToggleLeftSidebar()"
+  ></app-sidebar>
+</div>

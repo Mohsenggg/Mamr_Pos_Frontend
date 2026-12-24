@@ -12,7 +12,7 @@ export const routes: Routes = [
   {
     path: 'pos/cashier',
     loadComponent: () =>
-      import('./features/pos/cashier/cashier-page.component').then((m) => m.CashierPageComponent),
+      import('./cashier/cashier-page/cashier-page.component').then((m) => m.CashierPageComponent),
     canActivate: [authGuard]
   },
   {

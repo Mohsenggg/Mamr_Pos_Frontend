@@ -1,0 +1,194 @@
+@if (isOpen) {
+  <div class="pos-modal-backdrop psp-backdrop" (click)="close()">
+    <div
+      class="pos-modal psp-panel"
+      (click)="$event.stopPropagation()"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="title"
+    >
+      <div class="pos-modal-header psp-header">
+        <div class="pos-modal-title psp-header-title">
+          <span class="material-icons-outlined">inventory_2</span>
+          <span>{{ title }}</span>
+        </div>
+        <button
+          type="button"
+          class="pos-btn-icon pos-btn-danger"
+          (click)="close()"
+          title="إغلاق (Esc)"
+          aria-label="إغلاق"
+        >
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="psp-search-area">
+        <div class="psp-search-box">
+          <span class="material-icons-outlined psp-search-icon">search</span>
+          <input
+            #popupSearchInput
+            type="text"
+            class="pos-input psp-search-input"
+            placeholder="ابحث بالاسم أو الكود أو أي باركود..."
+            [(ngModel)]="query"
+            (ngModelChange)="onQueryChange()"
+            autocomplete="off"
+          />
+          @if (query) {
+            <button
+              type="button"
+              class="psp-clear-btn"
+              (click)="clearQuery()"
+              title="مسح"
+              aria-label="مسح البحث"
+            >
+              <span class="material-icons-outlined">close</span>
+            </button>
+          }
+        </div>
+
+        @if (showAdvancedFilters) {
+          <button
+            type="button"
+            class="pos-btn"
+            [class.pos-btn-outline]="advancedOpen"
+            [class.pos-btn-neutral]="!advancedOpen"
+            (click)="toggleAdvanced()"
+          >
+            <span class="material-icons-outlined">{{ advancedOpen ? 'expand_less' : 'expand_more' }}</span>
+            <span>فلاتر متقدمة</span>
+          </button>
+        }
+      </div>
+
+      @if (showAdvancedFilters && advancedOpen) {
+        <div class="psp-advanced">
+          <div class="psp-advanced-grid">
+            <div class="psp-field">
+              <label>اسم المنتج</label>
+              <input
+                type="text"
+                class="pos-input psp-field-input"
+                [(ngModel)]="advName"
+                (ngModelChange)="applyFilter()"
+                placeholder="اسم المنتج"
+              />
+            </div>
+            <div class="psp-field">
+              <label>كود / باركود</label>
+              <input
+                type="text"
+                class="pos-input psp-field-input"
+                [(ngModel)]="advCode"
+                (ngModelChange)="applyFilter()"
+                placeholder="الكود أو الباركود"
+              />
+            </div>
+            <div class="psp-field">
+              <label>السعر من</label>
+              <input
+                type="number"
+                class="pos-input psp-field-input"
+                [(ngModel)]="advPriceMin"
+                (ngModelChange)="applyFilter()"
+                placeholder="0"
+                min="0"
+              />
+            </div>
+            <div class="psp-field">
+              <label>السعر إلى</label>
+              <input
+                type="number"
+                class="pos-input psp-field-input"
+                [(ngModel)]="advPriceMax"
+                (ngModelChange)="applyFilter()"
+                placeholder="9999"
+                min="0"
+              />
+            </div>
+            <div class="psp-field psp-field-wide">
+              <label>المخزون</label>
+              <select
+                class="pos-input psp-field-input"
+                [(ngModel)]="advStockStatus"
+                (ngModelChange)="applyFilter()"
+              >
+                <option value="all">الكل</option>
+                <option value="in_stock">متوفر</option>
+                <option value="out_of_stock">غير متوفر</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="pos-btn pos-btn-neutral" (click)="clearAdvancedFilters()">
+            مسح الفلاتر
+          </button>
+        </div>
+      }
+
+      <div class="psp-results-meta">
+        <span>{{ filteredProducts.length }} منتج</span>
+        <span class="psp-kbd-hints">
+          <kbd>↑</kbd><kbd>↓</kbd> تنقل
+          <kbd>Enter</kbd> اختيار
+          <kbd>Esc</kbd> إغلاق
+        </span>
+      </div>
+
+      <div class="psp-table-wrap" #resultsBody>
+        @if (filteredProducts.length > 0) {
+          <table class="psp-table">
+            <thead>
+              <tr>
+                <th class="col-code">الباركود</th>
+                <th class="col-name">المنتج</th>
+                <th class="col-price">السعر</th>
+                <th class="col-stock">المخزون</th>
+              </tr>
+            </thead>
+            <tbody>
+              @if (topSpacerHeight > 0) {
+                <tr class="psp-spacer-row" aria-hidden="true">
+                  <td colspan="4" [style.height.px]="topSpacerHeight"></td>
+                </tr>
+              }
+              @for (product of visibleProducts; track product.id; let offset = $index) {
+                <tr
+                  class="psp-row"
+                  [class.highlighted]="isHighlighted(visibleStartIndex + offset)"
+                  (click)="selectProduct(product)"
+                  (dblclick)="onRowDoubleClick(product, $event)"
+                >
+                  <td class="col-code" [title]="getBarcodesTooltip(product)">
+                    <span class="barcode-main" dir="ltr">{{ getDisplayBarcode(product) }}</span>
+                    @if (getAliasCount(product) > 0) {
+                      <span class="alias-pill" dir="ltr">+{{ getAliasCount(product) }}</span>
+                    }
+                  </td>
+                  <td class="col-name" [title]="product.name">{{ product.name }}</td>
+                  <td class="col-price">{{ formatPrice(product.effectiveSellingPrice) }}</td>
+                  <td class="col-stock">
+                    <span [class]="getStockClass(product.stockQuantity)">
+                      {{ product.stockQuantity }}
+                    </span>
+                  </td>
+                </tr>
+              }
+              @if (bottomSpacerHeight > 0) {
+                <tr class="psp-spacer-row" aria-hidden="true">
+                  <td colspan="4" [style.height.px]="bottomSpacerHeight"></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="psp-empty">
+            <span class="material-icons-outlined">{{ loading ? 'hourglass_empty' : 'search_off' }}</span>
+            <p>{{ loading ? 'جاري تحميل المنتجات...' : 'لا توجد منتجات مطابقة' }}</p>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
