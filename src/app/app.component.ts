@@ -16,7 +16,7 @@ import { ToastComponent } from './common/components/toast/toast.component';
 })
 export class AppComponent {
   // 3. State and properties
-  readonly title = 'نظام نقاط البيع — البركة POS';
+  readonly title = 'ممر متاجر — MAMR MATAJER POS';
 
   // 4. Initialization
 

@@ -1,118 +1,211 @@
-<div class="login-page" dir="rtl">
-  <div class="login-shell">
+<div
+  class="auth-page"
+  [attr.dir]="copy().dir"
+  [attr.lang]="lang()"
+  [class.is-ltr]="lang() === 'en'">
+
+  <div class="auth-shell">
     <!-- Brand Panel -->
     <aside class="brand-panel">
-      <div class="brand-decor brand-decor--1"></div>
-      <div class="brand-decor brand-decor--2"></div>
-      <div class="brand-decor brand-decor--3"></div>
+      <div class="brand-header">
+        <!-- Bilingual MAMR MATAJER Brand Lockup -->
+        <div class="brand-lockup" aria-label="MAMR MATAJER — ممر متاجر">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" class="brand-mark-svg">
+              <!-- Back geometric square -->
+              <rect
+                x="15"
+                y="6"
+                width="22"
+                height="22"
+                rx="5"
+                fill="rgba(255, 255, 255, 0.22)"
+                stroke="rgba(255, 255, 255, 0.92)"
+                stroke-width="2" />
+              <!-- Front overlapping geometric square -->
+              <rect
+                x="7"
+                y="16"
+                width="22"
+                height="22"
+                rx="5"
+                fill="#ffffff" />
+              <!-- Overlap intersection accent in POS blue -->
+              <rect
+                x="15"
+                y="16"
+                width="14"
+                height="12"
+                rx="2.5"
+                fill="#1e3a8a" />
+            </svg>
+          </div>
 
-      <div class="brand-top">
-        <div class="brand-logo">
-          <span class="material-icons-outlined">spa</span>
+          <span class="brand-divider" aria-hidden="true"></span>
+
+          <div class="brand-wordmark">
+            @if (lang() === 'ar') {
+              <span class="wordmark-ar brand-parent">ممر</span>
+              <span class="wordmark-ar brand-product">متاجر</span>
+              <span class="wordmark-en wordmark-en--sub brand-parent" dir="ltr">MAMR</span>
+              <span class="wordmark-en wordmark-en--sub brand-product" dir="ltr">MATAJER</span>
+            } @else {
+              <span class="wordmark-en brand-parent" dir="ltr">MAMR</span>
+              <span class="wordmark-en brand-product" dir="ltr">MATAJER</span>
+              <span class="wordmark-ar wordmark-ar--sub brand-parent" dir="rtl">ممر</span>
+              <span class="wordmark-ar wordmark-ar--sub brand-product" dir="rtl">متاجر</span>
+            }
+          </div>
         </div>
-        <div class="brand-identity">
-          <h1 class="brand-name">البركة</h1>
-          <span class="brand-name-en">AL-BARAKA</span>
-        </div>
+
+        <span class="terminal-pill">{{ copy().terminalLabel }}</span>
       </div>
 
       <div class="brand-body">
-        <h2 class="brand-tagline">نظافة تلمسها، أناقة تثق بها</h2>
-        <p class="brand-subtitle">
-          نظام نقاط البيع لإدارة متاجر المنظفات ومستحضرات التجميل
-          بكل احترافية وسهولة.
-        </p>
+        <h1 class="brand-headline">{{ copy().brandHeadline }}</h1>
+        <p class="brand-description">{{ copy().brandDescription }}</p>
 
-        <ul class="brand-features">
-          <li class="brand-feature">
-            <span class="material-icons-outlined">cleaning_services</span>
-            <span>نظافة وانتعاش</span>
-          </li>
-          <li class="brand-feature">
-            <span class="material-icons-outlined">diamond</span>
-            <span>جودة وأناقة</span>
-          </li>
-          <li class="brand-feature">
-            <span class="material-icons-outlined">verified_user</span>
-            <span>ثقة وأمان</span>
-          </li>
-          <li class="brand-feature">
-            <span class="material-icons-outlined">storefront</span>
-            <span>إدارة متكاملة للمتجر</span>
-          </li>
+        <ul class="brand-highlights">
+          @for (item of copy().highlights; track item.icon) {
+            <li class="brand-highlight">
+              <span class="highlight-icon">
+                <span class="material-icons-outlined">{{ item.icon }}</span>
+              </span>
+              <span>{{ item.text }}</span>
+            </li>
+          }
         </ul>
       </div>
 
       <div class="brand-footer">
-        © {{ currentYear }} البركة — جميع الحقوق محفوظة
+        <span>© {{ currentYear }} {{ copy().copyright }}</span>
       </div>
     </aside>
 
     <!-- Form Panel -->
     <section class="form-panel">
-      <div class="form-wrapper">
-        <div class="form-logo-mobile">
-          <span class="material-icons-outlined">spa</span>
-          <span class="form-logo-mobile-text">البركة</span>
+      <div class="form-topbar">
+        <!-- Mobile Compact Brand Lockup -->
+        <div class="mobile-brand" aria-label="MAMR MATAJER — ممر متاجر">
+          <div class="mobile-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" class="brand-mark-svg">
+              <rect
+                x="15"
+                y="6"
+                width="22"
+                height="22"
+                rx="5"
+                fill="rgba(30, 58, 138, 0.14)"
+                stroke="#1e3a8a"
+                stroke-width="2" />
+              <rect
+                x="7"
+                y="16"
+                width="22"
+                height="22"
+                rx="5"
+                fill="#1e3a8a" />
+              <rect
+                x="15"
+                y="16"
+                width="14"
+                height="12"
+                rx="2.5"
+                fill="#ffffff" />
+            </svg>
+          </div>
+          <div class="mobile-brand-names">
+            @if (lang() === 'ar') {
+              <span class="mobile-parent">ممر</span>
+              <span class="mobile-product">متاجر</span>
+              <span class="mobile-parent-en" dir="ltr">MAMR</span>
+              <span class="mobile-product-en" dir="ltr">MATAJER</span>
+            } @else {
+              <span class="mobile-parent-en mobile-en-primary" dir="ltr">MAMR</span>
+              <span class="mobile-product-en mobile-en-primary" dir="ltr">MATAJER</span>
+              <span class="mobile-parent mobile-ar-sub" dir="rtl">ممر</span>
+              <span class="mobile-product mobile-ar-sub" dir="rtl">متاجر</span>
+            }
+          </div>
         </div>
 
+        <!-- Language Switcher -->
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button
+            type="button"
+            class="lang-btn"
+            [class.is-active]="lang() === 'ar'"
+            (click)="onSelectLang('ar')">
+            العربية
+          </button>
+          <button
+            type="button"
+            class="lang-btn"
+            [class.is-active]="lang() === 'en'"
+            (click)="onSelectLang('en')">
+            EN
+          </button>
+        </div>
+      </div>
+
+      <div class="form-wrapper">
         <header class="form-header">
-          <h2 class="form-title">مرحباً بعودتك</h2>
-          <p class="form-subtitle">سجّل الدخول للمتابعة إلى نظام نقاط البيع</p>
+          <h2 class="form-title">{{ copy().formTitle }}</h2>
+          <p class="form-subtitle">{{ copy().formSubtitle }}</p>
         </header>
 
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form" novalidate>
           <!-- Username -->
           <div class="field">
-            <label for="username" class="field-label">اسم المستخدم</label>
+            <label for="username" class="field-label">{{ copy().usernameLabel }}</label>
             <div
               class="field-control"
               [class.has-error]="usernameControl.invalid && usernameControl.touched">
-              <span class="material-icons-outlined field-icon">person</span>
+              <span class="material-icons-outlined field-icon" aria-hidden="true">person</span>
               <input
                 type="text"
                 id="username"
                 formControlName="username"
                 class="field-input"
-                placeholder="أدخل اسم المستخدم"
+                [placeholder]="copy().usernamePlaceholder"
                 autocomplete="username" />
             </div>
             @if (usernameControl.invalid && usernameControl.touched) {
               <div class="field-error">
-                <span class="material-icons-outlined">error_outline</span>
-                <span>اسم المستخدم مطلوب</span>
+                <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+                <span>{{ copy().usernameRequired }}</span>
               </div>
             }
           </div>
 
           <!-- Password -->
           <div class="field">
-            <label for="password" class="field-label">كلمة المرور</label>
+            <label for="password" class="field-label">{{ copy().passwordLabel }}</label>
             <div
               class="field-control"
               [class.has-error]="passwordControl.invalid && passwordControl.touched">
-              <span class="material-icons-outlined field-icon">lock</span>
+              <span class="material-icons-outlined field-icon" aria-hidden="true">lock</span>
               <input
                 [type]="showPassword() ? 'text' : 'password'"
                 id="password"
                 formControlName="password"
                 class="field-input"
-                placeholder="أدخل كلمة المرور"
+                [placeholder]="copy().passwordPlaceholder"
                 autocomplete="current-password" />
               <button
                 type="button"
                 class="field-toggle"
                 (click)="onTogglePassword()"
-                [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
-                <span class="material-icons-outlined">
+                [attr.aria-label]="showPassword() ? copy().hidePasswordLabel : copy().showPasswordLabel">
+                <span class="material-icons-outlined" aria-hidden="true">
                   {{ showPassword() ? 'visibility_off' : 'visibility' }}
                 </span>
               </button>
             </div>
             @if (passwordControl.invalid && passwordControl.touched) {
               <div class="field-error">
-                <span class="material-icons-outlined">error_outline</span>
-                <span>كلمة المرور مطلوبة</span>
+                <span class="material-icons-outlined" aria-hidden="true">error_outline</span>
+                <span>{{ copy().passwordRequired }}</span>
               </div>
             }
           </div>
@@ -120,7 +213,7 @@
           <!-- Server Error -->
           @if (errorMessage()) {
             <div class="server-error" role="alert">
-              <span class="material-icons-outlined">warning_amber</span>
+              <span class="material-icons-outlined" aria-hidden="true">warning_amber</span>
               <span>{{ errorMessage() }}</span>
             </div>
           }
@@ -131,13 +224,15 @@
             class="pos-btn pos-btn-primary pos-btn-lg submit-btn"
             [disabled]="loginForm.invalid || isLoading()">
             @if (isLoading()) {
-              <span class="btn-spinner"></span>
-              <span>جارٍ تسجيل الدخول...</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span>{{ copy().submitLoading }}</span>
             } @else {
-              <span>تسجيل الدخول</span>
+              <span>{{ copy().submitIdle }}</span>
             }
           </button>
         </form>
+
+        <p class="support-note">{{ copy().supportNote }}</p>
       </div>
     </section>
   </div>
