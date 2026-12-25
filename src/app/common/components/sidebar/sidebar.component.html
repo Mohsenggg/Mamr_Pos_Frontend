@@ -50,9 +50,51 @@
       </button>
     </nav>
 
-    <!-- Reserved slot for Phase 6 Sync Status indicator -->
+    <!-- Live Compact Sync Status Indicator -->
     <div class="sidebar-sync-slot">
-      <ng-content select="[sidebarSync]"></ng-content>
+      <div class="sync-widget">
+        <a
+          routerLink="/pos/sync"
+          routerLinkActive="active"
+          class="sync-pill"
+          [class.tone-success]="syncPresentation().tone === 'success'"
+          [class.tone-warning]="syncPresentation().tone === 'warning'"
+          [class.tone-danger]="syncPresentation().tone === 'danger'"
+          [class.tone-info]="syncPresentation().tone === 'info'"
+          [class.tone-neutral]="syncPresentation().tone === 'neutral'"
+          [attr.data-tooltip]="syncTooltip()"
+          (click)="onSelectNavItem()">
+          <span class="sync-icon-wrap">
+            <span class="material-icons-outlined sync-icon" [class.spin-icon]="isSyncing()">
+              {{ isSyncing() ? 'sync' : syncPresentation().icon }}
+            </span>
+            <span class="sync-dot"></span>
+          </span>
+
+          <span class="sync-label">{{ syncPresentation().label }}</span>
+
+          @if (syncAttentionCount() > 0) {
+            <span
+              class="sync-count-badge"
+              [class.is-danger]="syncProblemCount() > 0"
+              [title]="'عمليات تحتاج انتباه: ' + syncAttentionCount()">
+              {{ syncAttentionCount() }}
+            </span>
+          }
+        </a>
+
+        @if (isAdmin()) {
+          <button
+            type="button"
+            class="sync-quick-btn"
+            [disabled]="!canTriggerSync()"
+            (click)="onQuickSyncClick($event)"
+            title="مزامنة الآن"
+            aria-label="مزامنة الآن">
+            <span class="material-icons-outlined" [class.spin-icon]="isSyncing()">sync</span>
+          </button>
+        }
+      </div>
     </div>
 
     <div class="user-container">

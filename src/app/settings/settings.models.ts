@@ -30,3 +30,20 @@ export interface UpdatePosSettingsBatchRequestDto {
   scopeId?: string;
   settings: Record<string, string>;
 }
+
+export interface BranchIdentityResponseDto {
+  branchId: string;
+  branchCode: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  updatedAt: string | null;
+}
+
+export interface UpdateBranchIdentityRequest {
+  branchId?: string | null;
+  branchCode: string;
+  name: string;
+  address?: string | null;
+  phone?: string | null;
+}

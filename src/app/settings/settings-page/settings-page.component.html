@@ -1,0 +1,552 @@
+<div class="settings-workspace" dir="rtl">
+  <div class="settings-container">
+    <!-- Top Action Bar -->
+    <header class="settings-action-bar">
+      <div class="action-start-group">
+        <button
+          type="button"
+          class="pos-btn-icon mobile-menu-btn"
+          (click)="onToggleSidebar()"
+          aria-label="القائمة الجانبية"
+        >
+          <span class="material-icons-outlined">menu</span>
+        </button>
+
+        <div class="page-title-badge">
+          <span class="material-icons-outlined title-icon">tune</span>
+          <h1 class="title-text">إعدادات نقطة البيع</h1>
+        </div>
+      </div>
+
+      <div class="action-end-group">
+        <!-- Live Sync Status Pill (replaces fake V1 DB pill) -->
+        <a
+          routerLink="/pos/sync"
+          class="live-sync-pill"
+          [class.tone-success]="syncPresentation().tone === 'success'"
+          [class.tone-warning]="syncPresentation().tone === 'warning'"
+          [class.tone-danger]="syncPresentation().tone === 'danger'"
+          [class.tone-info]="syncPresentation().tone === 'info'"
+          [class.tone-neutral]="syncPresentation().tone === 'neutral'"
+          [title]="syncPresentation().description"
+        >
+          <span class="status-dot"></span>
+          <span class="status-label">{{ syncPresentation().label }}</span>
+          @if (syncAttentionCount() > 0) {
+            <span class="pill-count">{{ syncAttentionCount() }}</span>
+          }
+        </a>
+
+        @if (activeTab() === 'PAYMENT') {
+          <button
+            type="button"
+            class="pos-btn pos-btn-outline"
+            (click)="onResetPaymentSettings()"
+            [disabled]="isSettingsSaving()"
+          >
+            <span class="material-icons-outlined">restart_alt</span>
+            <span>استعادة الافتراضي</span>
+          </button>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            (click)="onSavePaymentSettings()"
+            [disabled]="isSettingsSaving()"
+          >
+            @if (isSettingsSaving()) {
+              <span class="btn-spinner"></span>
+            } @else {
+              <span class="material-icons-outlined">save</span>
+            }
+            <span>حفظ التغييرات <span class="shortcut">(F11)</span></span>
+          </button>
+        } @else if (activeTab() === 'BRANCH' && isAdmin()) {
+          @if (hasBranchChanges()) {
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              (click)="onDiscardBranchChanges()"
+              [disabled]="isBranchSaving()"
+            >
+              <span class="material-icons-outlined">undo</span>
+              <span>تراجع</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            (click)="onSaveBranchIdentity()"
+            [disabled]="isBranchSaving() || isBranchLoading()"
+          >
+            @if (isBranchSaving()) {
+              <span class="btn-spinner"></span>
+            } @else {
+              <span class="material-icons-outlined">save</span>
+            }
+            <span>حفظ هوية الفرع <span class="shortcut">(F11)</span></span>
+          </button>
+        } @else if (activeTab() === 'SYNC') {
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            (click)="onRefreshSyncStatus()"
+            [disabled]="isSyncLoading() || isSyncing()"
+          >
+            <span class="material-icons-outlined" [class.spin-icon]="isSyncLoading()">refresh</span>
+            <span>تحديث</span>
+          </button>
+
+          @if (isAdmin()) {
+            <button
+              type="button"
+              class="pos-btn pos-btn-primary"
+              (click)="onTriggerManualSync()"
+              [disabled]="!canTriggerSync()"
+            >
+              <span class="material-icons-outlined" [class.spin-icon]="isSyncing()">sync</span>
+              <span>مزامنة الآن</span>
+            </button>
+          }
+        }
+      </div>
+    </header>
+
+    <!-- Main Workspace Content -->
+    <main class="settings-content-layout">
+      <!-- Functional Tabs -->
+      <nav class="settings-nav-tabs" aria-label="أقسام الإعدادات">
+        <button
+          type="button"
+          class="settings-tab-btn"
+          [class.active]="activeTab() === 'PAYMENT'"
+          (click)="onSelectTab('PAYMENT')"
+        >
+          <span class="material-icons-outlined">payments</span>
+          <span>إعدادات الكاشير والمدفوعات</span>
+          @if (hasPaymentChanges()) {
+            <span class="unsaved-dot" title="توجد تغييرات غير محفوظة"></span>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="settings-tab-btn"
+          [class.active]="activeTab() === 'BRANCH'"
+          (click)="onSelectTab('BRANCH')"
+        >
+          <span class="material-icons-outlined">storefront</span>
+          <span>هوية الفرع</span>
+          @if (hasBranchChanges()) {
+            <span class="unsaved-dot" title="توجد تغييرات غير محفوظة"></span>
+          }
+        </button>
+
+        <button
+          type="button"
+          class="settings-tab-btn"
+          [class.active]="activeTab() === 'SYNC'"
+          (click)="onSelectTab('SYNC')"
+        >
+          <span class="material-icons-outlined">cloud_sync</span>
+          <span>حالة المزامنة</span>
+          @if (syncProblemCount() > 0) {
+            <span class="pos-badge pos-badge-danger">{{ syncProblemCount() }}</span>
+          } @else if (syncAttentionCount() > 0) {
+            <span class="pos-badge pos-badge-warning">{{ syncAttentionCount() }}</span>
+          }
+        </button>
+      </nav>
+
+      <!-- =========================================================
+           TAB 1: CASHIER & PAYMENT THRESHOLD SETTINGS
+           ========================================================= -->
+      @if (activeTab() === 'PAYMENT') {
+        <section class="pos-card settings-panel-card">
+          <div class="panel-card-header">
+            <div class="header-icon-box">
+              <span class="material-icons-outlined">point_of_sale</span>
+            </div>
+            <div class="header-text-block">
+              <h2 class="panel-title">حساب المتبقي (صرف النقدية)</h2>
+              <p class="panel-subtitle">
+                تحديد الحد الأدنى لقيمة الفاتورة النقدية التي تتطلب إظهار شاشة استلام النقدية وحساب المتبقي
+              </p>
+            </div>
+          </div>
+
+          <div class="panel-card-body">
+            <!-- Row 1: Master Enable Toggle -->
+            <div class="setting-item-row">
+              <div class="item-description">
+                <label class="item-title" for="masterToggle">تفعيل الفحص الشرطي للحد المالي</label>
+                <p class="item-hint">
+                  عند التعطيل، ستظهر شاشة حساب المتبقي دائماً لجميع الفواتير النقدية بصرف النظر عن قيمتها
+                </p>
+              </div>
+
+              <div class="item-control">
+                <label class="pos-switch">
+                  <input
+                    id="masterToggle"
+                    type="checkbox"
+                    [ngModel]="enableThreshold()"
+                    (ngModelChange)="onToggleThreshold($event)"
+                  />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Row 2: Threshold Stepper -->
+            <div class="setting-item-row" [class.is-disabled]="!enableThreshold()">
+              <div class="item-description">
+                <label class="item-title" for="thresholdInput">حد الفاتورة النقدية</label>
+                <p class="item-hint">
+                  الفواتير الأقل من أو تساوي هذا المبلغ يتم حفظها فوراً بنقرة واحدة لتسريع عملية البيع
+                </p>
+              </div>
+
+              <div class="item-control">
+                <div class="stepper-input-group">
+                  <button
+                    type="button"
+                    class="stepper-btn"
+                    [disabled]="!enableThreshold() || thresholdInput() <= 0"
+                    (click)="onDecrementThreshold(5)"
+                    title="إنقاص 5 ج.م"
+                    aria-label="إنقاص 5 ج.م"
+                  >
+                    <span class="material-icons-outlined">remove</span>
+                  </button>
+
+                  <div class="input-unit-wrapper">
+                    <input
+                      id="thresholdInput"
+                      type="number"
+                      class="threshold-number-input no-spinner"
+                      min="0"
+                      step="5"
+                      [disabled]="!enableThreshold()"
+                      [ngModel]="thresholdInput()"
+                      (ngModelChange)="onThresholdInputChange($event)"
+                    />
+                    <span class="unit-label">ج.م</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="stepper-btn"
+                    [disabled]="!enableThreshold()"
+                    (click)="onIncrementThreshold(5)"
+                    title="زيادة 5 ج.م"
+                    aria-label="زيادة 5 ج.م"
+                  >
+                    <span class="material-icons-outlined">add</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 3: Quick Presets -->
+            @if (enableThreshold()) {
+              <div class="setting-item-row presets-row">
+                <div class="item-description">
+                  <span class="item-title">قيم سريعة جاهزة</span>
+                  <p class="item-hint">انقر لاختيار حد شائع مباشرة</p>
+                </div>
+
+                <div class="item-control">
+                  <div class="preset-chips-container">
+                    @for (preset of presets; track preset) {
+                      <button
+                        type="button"
+                        class="preset-chip"
+                        [class.active]="thresholdInput() === preset"
+                        (click)="onSelectPreset(preset)"
+                      >
+                        @if (thresholdInput() === preset) {
+                          <span class="chip-dot"></span>
+                        }
+                        <span>{{ preset === 0 ? '0 (إظهار دائماً)' : preset + ' ج.م' }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- Live Visual Behavior Preview -->
+            <div class="behavior-preview-section">
+              <div class="preview-header">
+                <span class="material-icons-outlined">visibility</span>
+                <span class="preview-title">معاينة سلوك الكاشير المباشر</span>
+              </div>
+
+              <div class="preview-cards-grid">
+                <div class="preview-stat-card fast-checkout" [class.dimmed]="!enableThreshold()">
+                  <div class="stat-card-badge">
+                    <span class="material-icons-outlined">flash_on</span>
+                    <span>حفظ سريع بنقرة واحدة</span>
+                  </div>
+                  <div class="stat-card-condition">
+                    الفاتورة &le;
+                    <strong class="highlight-val">{{
+                      enableThreshold() ? thresholdInput() : '---'
+                    }}</strong>
+                    ج.م
+                  </div>
+                  <p class="stat-card-desc">
+                    عند الضغط على حفظ (F11/F12)، تُحفظ الفاتورة فوراً دون مقاطعة الكاشير بشاشة حساب المتبقي.
+                  </p>
+                </div>
+
+                <div class="preview-stat-card change-calculator">
+                  <div class="stat-card-badge">
+                    <span class="material-icons-outlined">calculate</span>
+                    <span>حساب المتبقي تلقائياً</span>
+                  </div>
+                  <div class="stat-card-condition">
+                    @if (enableThreshold()) {
+                      الفاتورة &gt; <strong class="highlight-val">{{ thresholdInput() }}</strong> ج.م
+                    } @else {
+                      جميع الفواتير النقدية
+                    }
+                  </div>
+                  <p class="stat-card-desc">
+                    تظهر شاشة استلام النقدية تلقائياً لإدخال المدفوع وعرض المتبقي (صرف) بدقة لمنع الأخطاء الحسابية.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- =========================================================
+           TAB 2: BRANCH IDENTITY
+           ========================================================= -->
+      @if (activeTab() === 'BRANCH') {
+        <section class="pos-card settings-panel-card">
+          <div class="panel-card-header">
+            <div class="header-icon-box">
+              <span class="material-icons-outlined">storefront</span>
+            </div>
+            <div class="header-text-block">
+              <h2 class="panel-title">هوية الفرع</h2>
+              <p class="panel-subtitle">
+                البيانات التعريفية للفرع المحلي المستخدمة في القائمة الجانبية وترويسة الإيصالات الحرارية
+              </p>
+            </div>
+            @if (branchUpdatedAt()) {
+              <div class="header-meta-badge">
+                <span class="material-icons-outlined">schedule</span>
+                <span>آخر تحديث: {{ branchUpdatedAt() | date: 'yyyy/MM/dd HH:mm' }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="panel-card-body">
+            @if (!isAdmin()) {
+              <div class="info-banner warning-banner">
+                <span class="material-icons-outlined">admin_panel_settings</span>
+                <div>
+                  <strong>صلاحية المدير مطلوبة</strong>
+                  <p>عرض وتعديل بيانات هوية الفرع متاح لحسابات المدير (ADMIN) فقط.</p>
+                </div>
+              </div>
+            } @else if (isBranchLoading() && !branchId()) {
+              <div class="loading-inline">
+                <span class="inline-spinner"></span>
+                <span>جاري تحميل بيانات هوية الفرع...</span>
+              </div>
+            } @else {
+              <!-- Read-only Branch UUID -->
+              <div class="branch-id-strip">
+                <div class="branch-id-meta">
+                  <span class="field-label">معرف الفرع (Branch ID — للقراءة فقط)</span>
+                  <code class="branch-id-value" dir="ltr">{{ branchId() || '—' }}</code>
+                </div>
+                <button
+                  type="button"
+                  class="pos-btn pos-btn-neutral"
+                  (click)="onCopyBranchId()"
+                  [disabled]="!branchId()"
+                  title="نسخ المعرف"
+                >
+                  <span class="material-icons-outlined">content_copy</span>
+                  <span>نسخ</span>
+                </button>
+              </div>
+
+              <!-- Editable Branch Identity Form -->
+              <div class="branch-form-grid">
+                <div class="form-field">
+                  <label class="field-label" for="branchCodeInput">
+                    كود الفرع <span class="required-star">*</span>
+                  </label>
+                  <input
+                    id="branchCodeInput"
+                    type="text"
+                    class="pos-input"
+                    dir="ltr"
+                    maxlength="30"
+                    placeholder="مثال: BR01"
+                    [ngModel]="branchCode()"
+                    (ngModelChange)="branchCode.set($event)"
+                    [disabled]="isBranchSaving()"
+                  />
+                  <span class="field-hint">رمز قصير مميز للفرع (حد أقصى 30 حرفاً)</span>
+                </div>
+
+                <div class="form-field">
+                  <label class="field-label" for="branchPhoneInput">رقم الهاتف</label>
+                  <input
+                    id="branchPhoneInput"
+                    type="text"
+                    class="pos-input"
+                    dir="ltr"
+                    maxlength="50"
+                    placeholder="مثال: 01000000000"
+                    [ngModel]="branchPhone()"
+                    (ngModelChange)="branchPhone.set($event)"
+                    [disabled]="isBranchSaving()"
+                  />
+                  <span class="field-hint">يظهر في ترويسة إيصال البيع المطبوع</span>
+                </div>
+
+                <div class="form-field full-span">
+                  <label class="field-label" for="branchNameInput">
+                    اسم الفرع <span class="required-star">*</span>
+                  </label>
+                  <input
+                    id="branchNameInput"
+                    type="text"
+                    class="pos-input"
+                    maxlength="255"
+                    placeholder="أدخل اسم الفرع"
+                    [ngModel]="branchName()"
+                    (ngModelChange)="branchName.set($event)"
+                    [disabled]="isBranchSaving()"
+                  />
+                  <span class="field-hint">يُحدَّث فوراً في القائمة الجانبية ومعاينة الإيصالات</span>
+                </div>
+
+                <div class="form-field full-span">
+                  <label class="field-label" for="branchAddressInput">العنوان</label>
+                  <textarea
+                    id="branchAddressInput"
+                    class="pos-input branch-textarea"
+                    rows="3"
+                    maxlength="500"
+                    placeholder="أدخل عنوان الفرع التفصيلي"
+                    [ngModel]="branchAddress()"
+                    (ngModelChange)="branchAddress.set($event)"
+                    [disabled]="isBranchSaving()"
+                  ></textarea>
+                  <span class="field-hint">يُطبع أسفل اسم المتجر في الإيصال الحراري (حد أقصى 500 حرف)</span>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- =========================================================
+           TAB 3: SYNC STATUS OVERVIEW
+           ========================================================= -->
+      @if (activeTab() === 'SYNC') {
+        <section class="pos-card settings-panel-card">
+          <div class="panel-card-header">
+            <div class="header-icon-box">
+              <span class="material-icons-outlined">{{ syncPresentation().icon }}</span>
+            </div>
+            <div class="header-text-block">
+              <div class="sync-header-title-row">
+                <h2 class="panel-title">حالة المزامنة والاتصال</h2>
+                <span class="pos-badge" [class]="syncPresentation().badgeClass">
+                  {{ syncPresentation().label }}
+                </span>
+              </div>
+              <p class="panel-subtitle">{{ syncPresentation().description }}</p>
+            </div>
+            <a routerLink="/pos/sync" class="pos-btn pos-btn-outline">
+              <span class="material-icons-outlined">open_in_new</span>
+              <span>التفاصيل والتشخيص</span>
+            </a>
+          </div>
+
+          <div class="panel-card-body">
+            @if (syncStatus(); as status) {
+              @if (!status.configured) {
+                <div class="info-banner neutral-banner">
+                  <span class="material-icons-outlined">info</span>
+                  <div>
+                    <strong>الوضع المحلي المستقل</strong>
+                    <p>
+                      لا يوجد اتصال مهيأ بالبوابة المركزية حالياً. تستمر جميع عمليات البيع والمخزون محلياً بشكل طبيعي.
+                    </p>
+                  </div>
+                </div>
+              }
+
+              <div class="sync-summary-grid">
+                <div class="sync-stat-box">
+                  <span class="stat-label">آخر مزامنة</span>
+                  <strong class="stat-value">
+                    @if (status.lastSyncAt) {
+                      {{ status.lastSyncAt | date: 'yyyy/MM/dd HH:mm:ss' }}
+                    } @else {
+                      لم تتم بعد
+                    }
+                  </strong>
+                </div>
+
+                <div class="sync-stat-box">
+                  <span class="stat-label">آخر إصدار مسحوب</span>
+                  <strong class="stat-value mono">{{ status.lastPulledVersion }}</strong>
+                </div>
+
+                <div class="sync-stat-box">
+                  <span class="stat-label">عمليات بانتظار الإرسال</span>
+                  <strong class="stat-value" [class.text-warning]="status.pendingOutboxCount > 0">
+                    {{ status.pendingOutboxCount }}
+                  </strong>
+                </div>
+
+                <div class="sync-stat-box">
+                  <span class="stat-label">معزولة / فاشلة</span>
+                  <strong
+                    class="stat-value"
+                    [class.text-danger]="status.quarantinedCount + status.failedPermanentCount > 0"
+                  >
+                    {{ status.quarantinedCount + status.failedPermanentCount }}
+                  </strong>
+                </div>
+              </div>
+
+              @if (status.lastError) {
+                <div class="info-banner danger-banner">
+                  <span class="material-icons-outlined">error_outline</span>
+                  <div>
+                    <strong>آخر خطأ مسجل</strong>
+                    <p dir="ltr" class="error-detail-text">{{ status.lastError }}</p>
+                  </div>
+                </div>
+              }
+            } @else {
+              <div class="loading-inline">
+                <span class="material-icons-outlined">{{ syncPresentation().icon }}</span>
+                <span>{{ syncPresentation().description }}</span>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </main>
+  </div>
+
+  <!-- App Shared Navigation Sidebar (Docked on the Left) -->
+  <app-sidebar [expanded]="sidebarVisible()" (toggle)="onToggleSidebar()"></app-sidebar>
+</div>

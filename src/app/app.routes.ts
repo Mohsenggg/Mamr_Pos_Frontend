@@ -50,7 +50,15 @@ export const routes: Routes = [
   {
     path: 'pos/settings',
     loadComponent: () =>
-      import('./features/pos/settings/settings-page.component').then((m) => m.SettingsPageComponent),
+      import('./settings/settings-page/settings-page.component').then(
+        (m) => m.SettingsPageComponent
+      ),
+    canActivate: [authGuard]
+  },
+  {
+    path: 'pos/sync',
+    loadComponent: () =>
+      import('./sync/sync-page/sync-page.component').then((m) => m.SyncPageComponent),
     canActivate: [authGuard]
   },
   { path: '**', redirectTo: 'pos/cashier' }

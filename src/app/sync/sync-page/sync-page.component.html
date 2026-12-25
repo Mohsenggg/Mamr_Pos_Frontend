@@ -1,0 +1,321 @@
+<div class="sync-workspace" dir="rtl">
+  <div class="sync-container">
+    <!-- Top Action Bar -->
+    <header class="sync-action-bar">
+      <div class="action-start-group">
+        <button
+          type="button"
+          class="pos-btn-icon mobile-menu-btn"
+          (click)="onToggleSidebar()"
+          aria-label="القائمة الجانبية"
+        >
+          <span class="material-icons-outlined">menu</span>
+        </button>
+
+        <div class="page-title-badge">
+          <span class="material-icons-outlined title-icon">cloud_sync</span>
+          <h1 class="title-text">حالة المزامنة والتشخيص</h1>
+        </div>
+
+        <span class="pos-badge" [class]="presentation().badgeClass">
+          {{ presentation().label }}
+        </span>
+      </div>
+
+      <div class="action-end-group">
+        <a
+          routerLink="/pos/settings"
+          [queryParams]="{ tab: 'branch' }"
+          class="pos-btn pos-btn-outline"
+        >
+          <span class="material-icons-outlined">storefront</span>
+          <span>هوية الفرع</span>
+        </a>
+
+        <button
+          type="button"
+          class="pos-btn pos-btn-neutral"
+          (click)="onRefreshStatus()"
+          [disabled]="!isAdmin() || isLoading() || isSyncing()"
+        >
+          <span class="material-icons-outlined" [class.spin-icon]="isLoading()">refresh</span>
+          <span>تحديث الحالة</span>
+        </button>
+
+        @if (isAdmin()) {
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            (click)="onTriggerManualSync()"
+            [disabled]="!canTriggerSync()"
+          >
+            <span class="material-icons-outlined" [class.spin-icon]="isSyncing()">sync</span>
+            <span>{{ isSyncing() ? 'جاري المزامنة...' : 'مزامنة الآن' }}</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="sync-content">
+      @if (isForbidden() || !isAdmin()) {
+        <section class="pos-card state-card">
+          <span class="material-icons-outlined state-icon">admin_panel_settings</span>
+          <h2>صلاحية المدير مطلوبة</h2>
+          <p>عرض تشخيص المزامنة وتشغيل المزامنة اليدوية متاح لحسابات المدير (ADMIN) فقط.</p>
+        </section>
+      } @else if (connectionError() && !status()) {
+        <section class="pos-card state-card">
+          <span class="material-icons-outlined state-icon warning">cloud_off</span>
+          <h2>تعذر الاتصال بخادم نقطة البيع</h2>
+          <p>لم نتمكن من قراءة حالة المزامنة حالياً. تأكد من تشغيل الخادم المحلي ثم أعد المحاولة.</p>
+          <button type="button" class="pos-btn pos-btn-primary" (click)="onRefreshStatus()">
+            <span class="material-icons-outlined">refresh</span>
+            <span>إعادة المحاولة</span>
+          </button>
+        </section>
+      } @else {
+        @if (status(); as s) {
+        <!-- Status Banner -->
+        @if (!s.syncEnabled || !s.configured) {
+          <div class="status-banner neutral-banner">
+            <span class="material-icons-outlined">info</span>
+            <div>
+              <strong>
+                {{ !s.syncEnabled ? 'المزامنة التلقائية معطلة' : 'وضع التشغيل المحلي (المزامنة غير مفعلة)' }}
+              </strong>
+              <p>
+                {{
+                  !s.syncEnabled
+                    ? 'تم إيقاف المزامنة في إعدادات الخادم المحلي. تعمل جميع شاشات البيع والمخزون محلياً دون أي تأثير.'
+                    : 'لم يتم إعداد رمز الاتصال بالبوابة المركزية بعد (configured = false). تعمل نقطة البيع محلياً بكامل كفاءتها دون أخطاء.'
+                }}
+              </p>
+            </div>
+          </div>
+        } @else if (s.lastSyncStatus === 'OFFLINE') {
+          <div class="status-banner warning-banner">
+            <span class="material-icons-outlined">cloud_off</span>
+            <div>
+              <strong>الخادم المركزي غير متاح حالياً</strong>
+              <p>
+                تُحفظ العمليات المحلية في قائمة الانتظار (Outbox) وستُرسل تلقائياً فور استعادة الاتصال.
+              </p>
+            </div>
+          </div>
+        } @else if (s.lastSyncStatus === 'ERROR') {
+          <div class="status-banner danger-banner">
+            <span class="material-icons-outlined">sync_problem</span>
+            <div>
+              <strong>تعثر آخر دورة مزامنة</strong>
+              <p>يرجى مراجعة تفاصيل آخر خطأ أدناه أو إعادة المحاولة عبر زر "مزامنة الآن".</p>
+            </div>
+          </div>
+        }
+
+        <!-- 4 KPI Cards -->
+        <section class="kpi-grid">
+          <div class="pos-card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">حالة المزامنة</span>
+              <span class="material-icons-outlined kpi-icon" [class]="'tone-' + presentation().tone">
+                {{ presentation().icon }}
+              </span>
+            </div>
+            <div class="kpi-value">{{ presentation().label }}</div>
+            <div class="kpi-sub">
+              التهيئة:
+              <strong>{{ s.configured ? 'مهيأة' : 'غير مهيأة (محلي)' }}</strong>
+            </div>
+          </div>
+
+          <div class="pos-card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">آخر إصدار مسحوب</span>
+              <span class="material-icons-outlined kpi-icon tone-info">download_done</span>
+            </div>
+            <div class="kpi-value mono">{{ s.lastPulledVersion }}</div>
+            <div class="kpi-sub">يُحدَّث الكتالوج والتصنيفات تلقائياً عند تقدّمه</div>
+          </div>
+
+          <div class="pos-card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">عمليات بانتظار الإرسال</span>
+              <span
+                class="material-icons-outlined kpi-icon"
+                [class.tone-warning]="s.pendingOutboxCount > 0"
+                [class.tone-success]="s.pendingOutboxCount === 0"
+              >
+                outbox
+              </span>
+            </div>
+            <div class="kpi-value" [class.text-warning]="s.pendingOutboxCount > 0">
+              {{ s.pendingOutboxCount }}
+            </div>
+            <div class="kpi-sub">Pending Outbox Events</div>
+          </div>
+
+          <div class="pos-card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">معزولة / فاشلة نهائياً</span>
+              <span
+                class="material-icons-outlined kpi-icon"
+                [class.tone-danger]="problemCount() > 0"
+                [class.tone-success]="problemCount() === 0"
+              >
+                report_problem
+              </span>
+            </div>
+            <div class="kpi-value" [class.text-danger]="problemCount() > 0">
+              {{ problemCount() }}
+            </div>
+            <div class="kpi-sub">
+              معزولة: {{ s.quarantinedCount }} | فاشلة نهائياً: {{ s.failedPermanentCount }}
+            </div>
+          </div>
+        </section>
+
+        <!-- Detailed Diagnostics Card -->
+        <section class="pos-card diagnostics-card">
+          <div class="card-header">
+            <span class="material-icons-outlined">analytics</span>
+            <h2>تفاصيل التشخيص والاتصال</h2>
+          </div>
+
+          <div class="details-grid">
+            <div class="detail-row">
+              <span class="detail-label">الفرع الحالي</span>
+              <span class="detail-value">
+                {{ branchIdentity()?.name || 'الفرع الرئيسي' }}
+                @if (branchIdentity()?.branchCode) {
+                  <span class="pos-badge pos-badge-neutral">{{ branchIdentity()?.branchCode }}</span>
+                }
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-label">معرف الفرع (Branch ID)</span>
+              <span class="detail-value branch-id-cell">
+                <code class="mono" dir="ltr">{{ s.branchId || 'غير محدد' }}</code>
+                @if (s.branchId) {
+                  <button
+                    type="button"
+                    class="pos-btn-icon"
+                    (click)="onCopyBranchId()"
+                    title="نسخ المعرف"
+                    aria-label="نسخ معرف الفرع"
+                  >
+                    <span class="material-icons-outlined">content_copy</span>
+                  </button>
+                }
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-label">تفعيل خدمة المزامنة (syncEnabled)</span>
+              <span class="detail-value">
+                <span
+                  class="pos-badge"
+                  [class.pos-badge-success]="s.syncEnabled"
+                  [class.pos-badge-neutral]="!s.syncEnabled"
+                >
+                  {{ s.syncEnabled ? 'مفعّلة' : 'معطّلة' }}
+                </span>
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-label">حالة التهيئة (configured)</span>
+              <span class="detail-value">
+                <span
+                  class="pos-badge"
+                  [class.pos-badge-success]="s.configured"
+                  [class.pos-badge-neutral]="!s.configured"
+                >
+                  {{ s.configured ? 'مهيأة للاتصال المركزي' : 'غير مهيأة — وضع محلي' }}
+                </span>
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-label">حالة مؤشر المزامنة</span>
+              <span class="detail-value">{{ cursorStatusLabel() }}</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-label">تاريخ آخر مزامنة</span>
+              <span class="detail-value">
+                @if (s.lastSyncAt) {
+                  {{ s.lastSyncAt | date: 'yyyy/MM/dd HH:mm:ss' }}
+                } @else {
+                  لم تتم أي مزامنة بعد
+                }
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-label">آخر فحص من الواجهة</span>
+              <span class="detail-value">
+                @if (lastCheckedAt()) {
+                  {{ lastCheckedAt() | date: 'yyyy/MM/dd HH:mm:ss' }}
+                } @else {
+                  —
+                }
+              </span>
+            </div>
+
+            <div class="detail-row">
+              <span class="detail-label">تفصيل طابور المزامنة</span>
+              <span class="detail-value counts-inline">
+                <span class="pos-badge pos-badge-neutral">معلقة: {{ s.pendingOutboxCount }}</span>
+                <span
+                  class="pos-badge"
+                  [class.pos-badge-warning]="s.quarantinedCount > 0"
+                  [class.pos-badge-neutral]="s.quarantinedCount === 0"
+                >
+                  معزولة: {{ s.quarantinedCount }}
+                </span>
+                <span
+                  class="pos-badge"
+                  [class.pos-badge-danger]="s.failedPermanentCount > 0"
+                  [class.pos-badge-neutral]="s.failedPermanentCount === 0"
+                >
+                  فاشلة نهائياً: {{ s.failedPermanentCount }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Last Error Card -->
+        <section class="pos-card error-card">
+          <div class="card-header">
+            <span class="material-icons-outlined">
+              {{ s.lastError ? 'error_outline' : 'verified_user' }}
+            </span>
+            <h2>سجل آخر خطأ</h2>
+          </div>
+
+          <div class="error-card-body">
+            @if (s.lastError) {
+              <div class="error-box" dir="ltr">{{ s.lastError }}</div>
+            } @else {
+              <div class="no-error-state">
+                <span class="material-icons-outlined">check_circle</span>
+                <span>لا توجد أخطاء مزامنة مسجلة حالياً.</span>
+              </div>
+            }
+          </div>
+        </section>
+        } @else {
+          <section class="pos-card state-card">
+            <div class="loading-spinner"></div>
+            <p>جاري تحميل حالة المزامنة...</p>
+          </section>
+        }
+      }
+    </main>
+  </div>
+
+  <app-sidebar [expanded]="sidebarVisible()" (toggle)="onToggleSidebar()"></app-sidebar>
+</div>
