@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, firstValueFrom, tap, throwError } from 'rxjs';
 import { NotificationService } from '../../common/service/notification.service';
 import { extractHttpErrorMessage } from '../../common/utils/http-error.utils';
+import { roundQuantity } from '../../common/utils/stock.utils';
 import { CatalogProduct } from '../../products/product.models';
 import { ProductCatalogStore } from '../../products/service/product-catalog.store';
 import {
@@ -1323,6 +1324,6 @@ export class CashierStateService {
   }
 
   private roundQuantity(value: number): number {
-    return Math.round(value * 1000) / 1000;
+    return roundQuantity(value);
   }
 }

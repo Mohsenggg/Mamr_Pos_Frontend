@@ -16,7 +16,8 @@ import {
 } from '../../../products/pricing.utils';
 import { CatalogProduct } from '../../../products/product.models';
 import { NotificationService } from '../../service/notification.service';
-import { getStockBadgeClass, getStockLabel } from '../../utils/stock.utils';
+import { copyTextToClipboard } from '../../utils/clipboard.utils';
+import { formatQuantity, getStockBadgeClass, getStockLabel } from '../../utils/stock.utils';
 
 // 2. Component configuration
 @Component({
@@ -95,29 +96,11 @@ export class ProductListTableComponent {
   }
 
   // 6. Business operations
-  private copyText(text: string, successMessage: string): void {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(text)
-        .then(() => this.notificationService.info(successMessage, 2200))
-        .catch(() => this.fallbackCopyText(text, successMessage));
-      return;
-    }
-    this.fallbackCopyText(text, successMessage);
-  }
-
-  private fallbackCopyText(text: string, successMessage: string): void {
-    try {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
+  private async copyText(text: string, successMessage: string): Promise<void> {
+    const copied = await copyTextToClipboard(text);
+    if (copied) {
       this.notificationService.info(successMessage, 2200);
-    } catch {
+    } else {
       this.notificationService.warning('تعذر نسخ الباركود إلى الحافظة');
     }
   }
@@ -167,11 +150,6 @@ export class ProductListTableComponent {
   }
 
   formatQuantity(quantity: number): string {
-    if (!Number.isFinite(quantity)) {
-      return '0';
-    }
-    return Number.isInteger(quantity)
-      ? String(quantity)
-      : Number(quantity.toFixed(3)).toString();
+    return formatQuantity(quantity);
   }
 }

@@ -18,6 +18,7 @@ import { AuthService } from '../../auth/service/auth.service';
 import { SidebarComponent } from '../../common/components/sidebar/sidebar.component';
 import { ConfirmService } from '../../common/service/confirm.service';
 import { NotificationService } from '../../common/service/notification.service';
+import { copyTextToClipboard } from '../../common/utils/clipboard.utils';
 import { extractHttpErrorMessage } from '../../common/utils/http-error.utils';
 import { SyncStatusService } from '../../sync/service/sync-status.service';
 import { BranchIdentityResponseDto, POS_CONFIG_KEYS } from '../settings.models';
@@ -106,17 +107,6 @@ export class SettingsPageComponent implements OnInit {
     );
   });
 
-  readonly isActiveTabBusy = computed(() => {
-    const tab = this.activeTab();
-    if (tab === 'PAYMENT') {
-      return this.isSettingsSaving() || this.isSettingsLoading();
-    }
-    if (tab === 'BRANCH') {
-      return this.isBranchSaving() || this.isBranchLoading();
-    }
-    return this.isSyncing() || this.isSyncLoading();
-  });
-
   // 4. Initialization
   ngOnInit(): void {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -128,7 +118,7 @@ export class SettingsPageComponent implements OnInit {
 
     this.loadPosSettings();
     if (this.isAdmin()) {
-      this.loadBranchIdentity(true);
+      this.loadBranchIdentity(false);
     }
   }
 
@@ -180,10 +170,10 @@ export class SettingsPageComponent implements OnInit {
     if (!id) {
       return;
     }
-    try {
-      await navigator.clipboard.writeText(id);
+    const copied = await copyTextToClipboard(id);
+    if (copied) {
       this.notifications.info('تم نسخ معرف الفرع');
-    } catch {
+    } else {
       this.notifications.warning('تعذر نسخ المعرف تلقائياً');
     }
   }

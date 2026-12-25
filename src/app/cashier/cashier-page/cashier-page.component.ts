@@ -25,6 +25,7 @@ import { ProductSearchPopupComponent } from '../../common/components/product-sea
 import { SidebarComponent } from '../../common/components/sidebar/sidebar.component';
 import { ConfirmService } from '../../common/service/confirm.service';
 import { NotificationService } from '../../common/service/notification.service';
+import { copyTextToClipboard } from '../../common/utils/clipboard.utils';
 import { extractHttpErrorMessage } from '../../common/utils/http-error.utils';
 import { CatalogProduct } from '../../products/product.models';
 import { ProductCatalogStore } from '../../products/service/product-catalog.store';
@@ -1199,10 +1200,10 @@ export class CashierPageComponent implements OnInit {
       return;
     }
 
-    try {
-      await navigator.clipboard.writeText(barcode);
+    const copied = await copyTextToClipboard(barcode);
+    if (copied) {
       this.notifications.success('تم نسخ باركود الصنف');
-    } catch {
+    } else {
       this.notifications.error('تعذر نسخ باركود الصنف');
     }
   }

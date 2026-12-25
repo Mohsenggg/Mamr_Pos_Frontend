@@ -25,7 +25,12 @@ import { ProductApiService } from '../../../products/service/product-api.service
 import { ProductCatalogStore } from '../../../products/service/product-catalog.store';
 import { NotificationService } from '../../service/notification.service';
 import { extractHttpErrorMessage } from '../../utils/http-error.utils';
-import { getStockBadgeClass, getStockLabel } from '../../utils/stock.utils';
+import {
+  formatQuantity,
+  getStockBadgeClass,
+  getStockLabel,
+  roundQuantity
+} from '../../utils/stock.utils';
 
 export type AdjustmentMode = 'add' | 'deduct';
 
@@ -50,6 +55,7 @@ export class StockAdjustmentDialogComponent {
 
   private readonly _isOpen = signal(false);
   private readonly _product = signal<CatalogProduct | null>(null);
+  private focusTimerId: ReturnType<typeof setTimeout> | null = null;
 
   @Input()
   set isOpen(value: boolean) {
@@ -112,7 +118,7 @@ export class StockAdjustmentDialogComponent {
     if (qty === null || qty <= 0) {
       return null;
     }
-    return this.mode() === 'add' ? this.roundQty(qty) : this.roundQty(-qty);
+    return this.mode() === 'add' ? roundQuantity(qty) : roundQuantity(-qty);
   });
 
   readonly previewNewStock = computed<number>(() => {
@@ -120,7 +126,7 @@ export class StockAdjustmentDialogComponent {
     if (delta === null) {
       return this.currentStock();
     }
-    return this.roundQty(this.currentStock() + delta);
+    return roundQuantity(this.currentStock() + delta);
   });
 
   readonly isNegativePreview = computed<boolean>(() => this.previewNewStock() < 0);
@@ -146,6 +152,11 @@ export class StockAdjustmentDialogComponent {
   });
 
   // 4. Initialization
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.clearFocusTimer();
+    });
+  }
 
   // 5. Event handlers
   @HostListener('document:keydown.escape')
@@ -260,13 +271,18 @@ export class StockAdjustmentDialogComponent {
   }
 
   private focusQuantityInput(): void {
-    setTimeout(() => {
+    this.clearFocusTimer();
+    this.focusTimerId = setTimeout(() => {
+      this.focusTimerId = null;
       this.quantityInput?.nativeElement.focus();
     }, 20);
   }
 
-  private roundQty(value: number): number {
-    return Math.round(value * 1000) / 1000;
+  private clearFocusTimer(): void {
+    if (this.focusTimerId !== null) {
+      clearTimeout(this.focusTimerId);
+      this.focusTimerId = null;
+    }
   }
 
   getStockLabel(quantity: number): string {
@@ -278,11 +294,6 @@ export class StockAdjustmentDialogComponent {
   }
 
   formatQuantity(quantity: number): string {
-    if (!Number.isFinite(quantity)) {
-      return '0';
-    }
-    return Number.isInteger(quantity)
-      ? String(quantity)
-      : Number(quantity.toFixed(3)).toString();
+    return formatQuantity(quantity);
   }
 }

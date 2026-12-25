@@ -27,7 +27,7 @@ import {
 import { ConfirmService } from '../../common/service/confirm.service';
 import { NotificationService } from '../../common/service/notification.service';
 import { extractHttpErrorMessage } from '../../common/utils/http-error.utils';
-import { getStockBadgeClass, getStockLabel } from '../../common/utils/stock.utils';
+import { formatQuantity, getStockBadgeClass, getStockLabel } from '../../common/utils/stock.utils';
 import {
   CatalogProduct,
   GroupPriceSummaryDto,
@@ -939,11 +939,6 @@ export class ProductManagementComponent implements OnInit {
   }
 
   formatQuantity(quantity: number): string {
-    if (!Number.isFinite(quantity)) {
-      return '0';
-    }
-    return Number.isInteger(quantity)
-      ? String(quantity)
-      : Number(quantity.toFixed(3)).toString();
+    return formatQuantity(quantity);
   }
 }

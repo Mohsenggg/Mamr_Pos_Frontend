@@ -386,13 +386,7 @@
 }
 
 .spin-icon {
-  animation: sidebarSpin 0.85s linear infinite;
-}
-
-@keyframes sidebarSpin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: posSpin 0.85s linear infinite;
 }
 
 /* User Footer */

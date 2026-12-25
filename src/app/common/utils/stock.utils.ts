@@ -13,6 +13,22 @@ export const STOCK_LABELS: Record<StockLevel, string> = {
   healthy: 'متوفر'
 };
 
+export function roundQuantity(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.round(value * 1000) / 1000;
+}
+
+export function formatQuantity(quantity: number): string {
+  if (!Number.isFinite(quantity)) {
+    return '0';
+  }
+  return Number.isInteger(quantity)
+    ? String(quantity)
+    : Number(quantity.toFixed(3)).toString();
+}
+
 export function getStockLevel(quantity: number | null | undefined): StockLevel {
   const qty = Number(quantity ?? 0);
   if (!Number.isFinite(qty) || qty <= STOCK_THRESHOLDS.OUT_OF_STOCK) {

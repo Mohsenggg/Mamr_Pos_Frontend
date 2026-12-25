@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../auth/service/auth.service';
 import { SidebarComponent } from '../../common/components/sidebar/sidebar.component';
 import { NotificationService } from '../../common/service/notification.service';
+import { copyTextToClipboard } from '../../common/utils/clipboard.utils';
 import { SettingsService } from '../../settings/service/settings.service';
 import { SyncStatusService } from '../service/sync-status.service';
 import { SyncCursorStatus } from '../sync.models';
@@ -80,10 +81,10 @@ export class SyncPageComponent implements OnInit {
     if (!branchId) {
       return;
     }
-    try {
-      await navigator.clipboard.writeText(branchId);
+    const copied = await copyTextToClipboard(branchId);
+    if (copied) {
       this.notifications.info('تم نسخ معرف الفرع');
-    } catch {
+    } else {
       this.notifications.warning('تعذر نسخ المعرف تلقائياً');
     }
   }

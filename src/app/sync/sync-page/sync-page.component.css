@@ -7,7 +7,7 @@
 .sync-workspace {
   display: flex;
   height: 100vh;
-  width: 100vw;
+  width: 100%;
   background-color: var(--pos-bg);
   font-family: var(--font-family);
   color: var(--pos-text-primary);
@@ -330,17 +330,11 @@
   border: 3px solid var(--pos-border-strong);
   border-top-color: var(--pos-primary);
   border-radius: 50%;
-  animation: syncSpin 0.75s linear infinite;
+  animation: posSpin 0.75s linear infinite;
 }
 
 .spin-icon {
-  animation: syncSpin 0.85s linear infinite;
-}
-
-@keyframes syncSpin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: posSpin 0.85s linear infinite;
 }
 
 /* Responsive */

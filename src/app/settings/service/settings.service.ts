@@ -36,6 +36,7 @@ export class SettingsService {
   private readonly _branchLoaded = signal<boolean>(false);
   private readonly _branchForbidden = signal<boolean>(false);
 
+  private inFlightSettingsLoad$: Observable<PosSettingsResponseDto | null> | null = null;
   private inFlightBranchLoad$: Observable<BranchIdentityResponseDto | null> | null = null;
 
   readonly settingsMap = this._settingsMap.asReadonly();
@@ -80,18 +81,31 @@ export class SettingsService {
   // POS Settings operations
 
   loadSettings(scopeType = 'GLOBAL', scopeId = 'DEFAULT'): Observable<PosSettingsResponseDto | null> {
+    if (scopeType === 'GLOBAL' && scopeId === 'DEFAULT' && this.inFlightSettingsLoad$) {
+      return this.inFlightSettingsLoad$;
+    }
+
     this._isLoading.set(true);
     const params = this.buildScopeParams(scopeType, scopeId);
 
-    return this.http.get<PosSettingsResponseDto>(this.settingsApiUrl, { params }).pipe(
+    const request$ = this.http.get<PosSettingsResponseDto>(this.settingsApiUrl, { params }).pipe(
       tap((response) => {
         this.applySettingsResponse(response);
       }),
       catchError(() => of(null)),
       finalize(() => {
         this._isLoading.set(false);
-      })
+        if (this.inFlightSettingsLoad$ === request$) {
+          this.inFlightSettingsLoad$ = null;
+        }
+      }),
+      shareReplay(1)
     );
+
+    if (scopeType === 'GLOBAL' && scopeId === 'DEFAULT') {
+      this.inFlightSettingsLoad$ = request$;
+    }
+    return request$;
   }
 
   updateSettings(
@@ -154,7 +168,7 @@ export class SettingsService {
       return of(this._branchIdentity());
     }
 
-    if (!forceRefresh && this.inFlightBranchLoad$) {
+    if (this.inFlightBranchLoad$) {
       return this.inFlightBranchLoad$;
     }
 

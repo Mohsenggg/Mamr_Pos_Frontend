@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { roundQuantity } from '../../common/utils/stock.utils';
 import { environment } from '../../../environments/environment';
 import { CatalogProduct, ProductStatus, ProductType, RefillOption, RefillProductDto } from '../product.models';
 
@@ -355,6 +356,6 @@ export class ProductCatalogStore {
   }
 
   private roundQuantity(value: number): number {
-    return Math.round(value * 1000) / 1000;
+    return roundQuantity(value);
   }
 }

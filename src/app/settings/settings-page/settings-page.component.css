@@ -7,7 +7,7 @@
 .settings-workspace {
   display: flex;
   height: 100vh;
-  width: 100vw;
+  width: 100%;
   background-color: var(--pos-bg);
   font-family: var(--font-family);
   color: var(--pos-text-primary);
@@ -745,7 +745,7 @@
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  animation: settingsSpin 0.7s linear infinite;
+  animation: posSpin 0.7s linear infinite;
 }
 
 .btn-spinner {
@@ -759,13 +759,7 @@
 }
 
 .spin-icon {
-  animation: settingsSpin 0.85s linear infinite;
-}
-
-@keyframes settingsSpin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: posSpin 0.85s linear infinite;
 }
 
 /* Responsive */

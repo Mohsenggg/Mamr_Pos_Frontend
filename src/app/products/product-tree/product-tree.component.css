@@ -83,16 +83,7 @@
 }
 
 .spin-icon {
-  animation: treeSpin 0.9s linear infinite;
-}
-
-@keyframes treeSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
+  animation: posSpin 0.9s linear infinite;
 }
 
 /* ----- Search & Controls Toolbar ----- */

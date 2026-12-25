@@ -109,32 +109,6 @@
   color: var(--pos-danger-text);
 }
 
-/* Compatibility alias for surviving V1 pages until Phases 2-5 */
-.pos-btn-icon-only {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--pos-text-secondary);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: color 0.2s ease, background-color 0.2s ease;
-}
-
-.pos-btn-icon-only:hover {
-  color: var(--pos-primary);
-  background-color: #f1f5f9;
-}
-
-.pos-btn-icon-only.danger:hover {
-  color: var(--pos-danger-text);
-  background-color: var(--pos-danger);
-}
-
 /* Reserved strictly for Login submit button */
 .pos-btn-lg {
   height: var(--pos-btn-height-lg);

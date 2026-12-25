@@ -183,7 +183,7 @@
   padding: 8px;
   width: 100%;
   background: transparent;
-  border: 1px dashed var(--pos-border-strong);
+  border: 1px solid var(--pos-border-strong);
   border-radius: 7px;
   font-size: 0.78rem;
   font-weight: 600;

@@ -1,5 +1,5 @@
 // 1. Imports and dependencies
-import { CommonModule } from '@angular/common';
+import { NgStyle, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -24,7 +24,7 @@ import { FormsModule } from '@angular/forms';
 @Component({
   selector: 'app-floating-dropdown',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [NgStyle, NgTemplateOutlet, FormsModule],
   templateUrl: './floating-dropdown.component.html',
   styleUrl: './floating-dropdown.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

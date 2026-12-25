@@ -78,15 +78,6 @@
   animation: posSpin 0.9s linear infinite;
 }
 
-@keyframes posSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
 /* ----- Dual Search & Cascading Filters ----- */
 .filters-toolbar {
   display: flex;
@@ -251,7 +242,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding-top: 10px;
-  border-top: 1px dashed var(--pos-border);
+  border-top: 1px solid var(--pos-border);
 }
 
 .adv-filter-group {
