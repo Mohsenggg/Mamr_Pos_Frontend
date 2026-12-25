@@ -162,3 +162,198 @@ export interface StockBalanceResponseDto {
   applicableBuyingPrice: number;
   updatedAt: string;
 }
+
+/* =========================================================
+   Phase 4: Product Tree Mutation & Pricing Summary DTOs
+   ========================================================= */
+
+export interface CategoryHierarchyRequest {
+  name: string;
+  code?: string | null;
+}
+
+export interface BrandHierarchyRequest {
+  name: string;
+  code?: string | null;
+  categoryId: string;
+}
+
+export interface ProductGroupHierarchyRequest {
+  name: string;
+  code?: string | null;
+  categoryId?: string | null;
+  brandId?: string | null;
+  isPriceUnified?: boolean;
+}
+
+export interface RenameNodeRequest {
+  name: string;
+}
+
+export interface MoveBrandRequest {
+  targetCategoryId: string;
+}
+
+export interface MoveGroupRequest {
+  targetBrandId: string;
+}
+
+export interface MoveProductRequest {
+  targetGroupId: string;
+}
+
+export interface BulkMoveProductsRequest {
+  productIds: string[];
+  targetGroupId: string;
+}
+
+export interface BulkMoveProductsResponse {
+  movedCount: number;
+  targetGroupId: string;
+  message: string;
+}
+
+export interface SetPriceUnificationRequest {
+  isPriceUnified: boolean;
+}
+
+export interface SetPriceUnificationResponse {
+  groupId: string;
+  isPriceUnified: boolean;
+  message: string;
+}
+
+export interface GroupPriceSummaryDto {
+  groupId: string;
+  groupName: string;
+  isPriceUnified: boolean;
+  productCount: number;
+  distinctSellingPrices: number[];
+  hasPriceDiscrepancy: boolean;
+  distinctBuyingPrices: number[];
+  hasBuyingPriceDiscrepancy: boolean;
+}
+
+export interface BulkGroupPriceUpdateRequest {
+  sellingPrice: number;
+}
+
+export interface MessageResponse {
+  message: string;
+}
+
+/* =========================================================
+   Phase 5: Product Management & Branch Pricing DTOs
+   ========================================================= */
+
+export interface ProductBarcodeFormDto {
+  id: string | null;
+  barcode: string;
+  isPrimary: boolean;
+}
+
+export interface ProductConversionDetailDto {
+  parentProductId: string;
+  parentProductName: string | null;
+  parentQuantity: number;
+  childQuantity: number;
+  isDefault: boolean;
+}
+
+export interface ProductMaterialDetailDto {
+  productId: string;
+  quantity: number;
+}
+
+/**
+ * Matches V2 backend ProductManageDetailDto (GET /api/products/{id}).
+ */
+export interface ProductManageDetailDto {
+  id: string;
+  code: string | null;
+  name: string;
+  type: ProductType;
+  status: ProductStatus;
+  baseBuyingPrice: number;
+  applicableBuyingPrice: number;
+  baseSellingPrice: number;
+  effectiveSellingPrice: number;
+  isCustomPrice: boolean;
+  expectedMarkupPercentage: number | null;
+  stockQuantity: number;
+  minStockLevel: number | null;
+  maxStockLevel: number | null;
+  imageUrl: string | null;
+  barcodes: ProductBarcodeFormDto[];
+  categoryId: string | null;
+  manufacturerId: string | null;
+  supplierIds: string[];
+  productGroupId: string | null;
+  productGroupName: string | null;
+  isPriceUnified: boolean | null;
+  hasConversion: boolean | null;
+  conversions: ProductConversionDetailDto[];
+  hasMaterials: boolean | null;
+  materials: ProductMaterialDetailDto[];
+}
+
+export interface ProductBarcodeSaveInput {
+  id?: string | null;
+  barcode: string;
+  isPrimary: boolean;
+}
+
+export interface ProductConversionSaveInput {
+  parentProductId: string;
+  parentQuantity: number;
+  childQuantity: number;
+  isDefault: boolean;
+}
+
+export interface ProductMaterialSaveInput {
+  productId: string;
+  quantity: number;
+}
+
+/**
+ * Matches V2 backend ProductManageSaveRequest (POST /api/products, PUT /api/products/{id}).
+ */
+export interface ProductManageSaveRequest {
+  code?: string | null;
+  name: string;
+  type?: ProductType;
+  status?: ProductStatus;
+  buyingPrice?: number | null;
+  sellingPrice?: number | null;
+  minStockLevel?: number | null;
+  maxStockLevel?: number | null;
+  imageUrl?: string | null;
+  barcodes: ProductBarcodeSaveInput[];
+  categoryId?: string | null;
+  productGroupId?: string | null;
+  hasConversion?: boolean;
+  conversions?: ProductConversionSaveInput[];
+  hasMaterials?: boolean;
+  materials?: ProductMaterialSaveInput[];
+  propagateGroupSellingPrice?: boolean;
+  recalculateSellingPriceFromMarkup?: boolean;
+}
+
+export interface ProductIdResponse {
+  id: string;
+}
+
+/**
+ * Matches V2 backend BranchPriceResponseDto (DELETE /api/pricing/products/{productId}).
+ */
+export interface BranchPriceResponseDto {
+  id: string | null;
+  branchId: string;
+  productId: string;
+  baseSellingPrice: number;
+  effectiveSellingPrice: number;
+  expectedMarkupPercentage: number | null;
+  isCustomPrice: boolean;
+  priceVersion: number | null;
+  updatedAt: string | null;
+}

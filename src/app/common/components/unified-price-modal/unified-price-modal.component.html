@@ -1,0 +1,167 @@
+@if (isOpen) {
+  <div class="pos-modal-backdrop" (click)="onBackdropClick()">
+    <div
+      class="pos-modal unified-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="unified-price-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Header -->
+      <header class="pos-modal-header" [class.header-warning]="hasAnyDiscrepancy">
+        <h3 id="unified-price-modal-title" class="pos-modal-title">
+          <span class="material-icons-outlined header-icon">
+            {{ hasAnyDiscrepancy ? 'warning_amber' : 'sell' }}
+          </span>
+          <span>{{ modalTitle }}</span>
+        </h3>
+        <button
+          type="button"
+          class="pos-btn-icon"
+          [disabled]="isSubmitting"
+          (click)="onChoose('cancel')"
+          aria-label="إغلاق"
+        >
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </header>
+
+      <!-- Body -->
+      <div class="pos-modal-body unified-body">
+        <div class="group-context-banner">
+          <span class="material-icons-outlined context-icon">layers</span>
+          <div class="context-text">
+            <span>المجموعة الموحّدة: <strong>{{ resolvedGroupName }}</strong></span>
+            @if (productCount > 0) {
+              <span class="pos-badge pos-badge-primary">{{ productCount }} منتج</span>
+            }
+          </div>
+        </div>
+
+        <!-- Proposed Price Summary -->
+        <div class="proposed-summary-row">
+          @if (mode === 'price-reset') {
+            <div class="proposed-card">
+              <span class="proposed-label">السعر العام الموروث (بعد الاستعادة)</span>
+              <strong class="proposed-value">
+                {{ proposedSellingPrice | number:'1.2-2' }} <small>ج.م</small>
+              </strong>
+            </div>
+          } @else {
+            <div class="proposed-card">
+              <span class="proposed-label">سعر البيع الجديد المقترح</span>
+              <strong class="proposed-value">
+                {{ proposedSellingPrice | number:'1.2-2' }} <small>ج.م</small>
+              </strong>
+            </div>
+          }
+
+          @if (proposedBuyingPrice !== null) {
+            <div class="proposed-card proposed-buying">
+              <span class="proposed-label">سعر الشراء للمنتج</span>
+              <strong class="proposed-value">
+                {{ proposedBuyingPrice | number:'1.2-2' }} <small>ج.م</small>
+              </strong>
+            </div>
+          }
+        </div>
+
+        <!-- Selling Price Discrepancy Alert -->
+        @if (hasSellingDiscrepancy) {
+          <div class="discrepancy-box discrepancy-selling" role="alert">
+            <div class="discrepancy-header">
+              <span class="material-icons-outlined">price_change</span>
+              <span>تحتوي منتجات المجموعة حالياً على أسعار بيع مختلفة:</span>
+            </div>
+            <div class="price-chips">
+              @for (price of distinctSellingPrices; track $index) {
+                <span class="price-chip selling-chip" dir="ltr">
+                  {{ price | number:'1.2-2' }} ج.م
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Buying Price Discrepancy Alert -->
+        @if (hasBuyingDiscrepancy) {
+          <div class="discrepancy-box discrepancy-buying" role="alert">
+            <div class="discrepancy-header">
+              <span class="material-icons-outlined">info</span>
+              <span>ملاحظة: توجد أسعار شراء مختلفة بين منتجات هذه المجموعة:</span>
+            </div>
+            <div class="price-chips">
+              @for (price of distinctBuyingPrices; track $index) {
+                <span class="price-chip buying-chip" dir="ltr">
+                  {{ price | number:'1.2-2' }} ج.م
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Question / Scope Note -->
+        <p class="question-text">
+          @if (mode === 'group-bulk') {
+            هل تؤكد تطبيق سعر البيع الموحّد (<strong>{{ proposedSellingPrice | number:'1.2-2' }} ج.م</strong>)
+            على جميع منتجات المجموعة؟
+          } @else if (mode === 'price-reset') {
+            هل ترغب في إلغاء التخصيص واستعادة السعر العام الموروث لجميع منتجات المجموعة أم لهذا المنتج فقط؟
+          } @else {
+            هل ترغب في تطبيق سعر البيع الجديد (<strong>{{ proposedSellingPrice | number:'1.2-2' }} ج.م</strong>)
+            على جميع منتجات المجموعة أم على هذا المنتج فقط؟
+          }
+        </p>
+
+        <div class="scope-note">
+          <span class="material-icons-outlined">info_outline</span>
+          <span>
+            @if (mode === 'price-reset') {
+              سيتم إلغاء السعر المخصص للفرع فقط مع الإبقاء على أسعار الشراء والمخزون دون تغيير.
+            } @else {
+              سيتم تعميم <strong>سعر البيع فقط</strong> على منتجات المجموعة، بينما تبقى أسعار الشراء والمخزون وبيانات كل منتج مستقلة دون تغيير.
+            }
+          </span>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="pos-modal-footer unified-footer">
+        <button
+          type="button"
+          class="pos-btn"
+          [class.pos-btn-primary]="!hasSellingDiscrepancy"
+          [class.pos-btn-danger]="hasSellingDiscrepancy"
+          [disabled]="isSubmitting"
+          (click)="onChoose('all')"
+        >
+          <span class="material-icons-outlined">
+            {{ isSubmitting ? 'hourglass_top' : 'done_all' }}
+          </span>
+          <span>{{ primaryButtonLabel }}</span>
+        </button>
+
+        @if (showSingleOption) {
+          <button
+            type="button"
+            class="pos-btn pos-btn-outline"
+            [disabled]="isSubmitting"
+            (click)="onChoose('single')"
+          >
+            <span class="material-icons-outlined">check</span>
+            <span>{{ singleButtonLabel }}</span>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="pos-btn pos-btn-neutral"
+          [disabled]="isSubmitting"
+          (click)="onChoose('cancel')"
+        >
+          <span>إلغاء</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+}

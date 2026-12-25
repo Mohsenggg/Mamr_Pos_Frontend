@@ -26,24 +26,24 @@ export const routes: Routes = [
   {
     path: 'pos/products/tree',
     loadComponent: () =>
-      import('./features/pos/products/components/new/productTreeView/product-tree-view.component').then(
-        (m) => m.ProductTreeViewComponent
+      import('./products/product-tree/product-tree.component').then(
+        (m) => m.ProductTreeComponent
       ),
     canActivate: [authGuard]
   },
   {
     path: 'pos/product/manage',
     loadComponent: () =>
-      import('./features/pos/products/components/manage-product/manage-product.component').then(
-        (m) => m.ManageProductComponent
+      import('./products/product-management/product-management.component').then(
+        (m) => m.ProductManagementComponent
       ),
     canActivate: [authGuard]
   },
   {
     path: 'pos/product/manage/:id',
     loadComponent: () =>
-      import('./features/pos/products/components/manage-product/manage-product.component').then(
-        (m) => m.ManageProductComponent
+      import('./products/product-management/product-management.component').then(
+        (m) => m.ProductManagementComponent
       ),
     canActivate: [authGuard]
   },

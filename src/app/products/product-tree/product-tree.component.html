@@ -1,0 +1,1244 @@
+<div class="tree-layout" dir="rtl" [class.edit-mode-active]="isEditMode()">
+  <main class="tree-main">
+    <!-- Top Header & Dual Search Card (Subtle Blue Accent + Unified POS Buttons) -->
+    <header class="tree-header pos-card">
+      <div class="header-top-row">
+        <div class="header-title-group">
+          <button
+            type="button"
+            class="pos-btn-icon mobile-menu-btn"
+            (click)="onToggleSidebar()"
+            aria-label="القائمة الجانبية"
+          >
+            <span class="material-icons-outlined">menu</span>
+          </button>
+
+          <h1 class="page-title">شجرة المنتجات</h1>
+
+          <button
+            type="button"
+            class="pos-btn"
+            [class.pos-btn-primary]="isEditMode()"
+            [class.pos-btn-outline]="!isEditMode()"
+            (click)="onToggleEditMode()"
+            [title]="isEditMode() ? 'إنهاء وضع التعديل' : 'تفعيل وضع تعديل الهيكل'"
+          >
+            <span class="material-icons-outlined">
+              {{ isEditMode() ? 'check_circle' : 'tune' }}
+            </span>
+            <span>{{ isEditMode() ? 'إنهاء التعديل' : 'وضع التعديل' }}</span>
+          </button>
+
+          @if (isEditMode()) {
+            <span class="pos-badge pos-badge-warning edit-badge">
+              <span class="material-icons-outlined badge-icon">edit_note</span>
+              وضع التعديل نشط
+            </span>
+          }
+        </div>
+
+        <div class="header-actions">
+          <!-- View Switcher: List <-> Tree -->
+          <div class="view-switcher" role="group" aria-label="طريقة العرض">
+            <a
+              routerLink="/pos/products"
+              class="pos-btn pos-btn-outline view-switch-btn"
+              title="عرض جدولي"
+            >
+              <span class="material-icons-outlined">table_rows</span>
+              <span>جدول</span>
+            </a>
+            <button
+              type="button"
+              class="pos-btn pos-btn-primary view-switch-btn"
+              aria-current="page"
+              title="عرض شجري هرمي"
+            >
+              <span class="material-icons-outlined">account_tree</span>
+              <span>شجرة</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            [disabled]="isLoading()"
+            (click)="onRefresh()"
+            title="تحديث البيانات"
+          >
+            <span class="material-icons-outlined" [class.spin-icon]="isLoading()">refresh</span>
+            <span>تحديث</span>
+          </button>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            (click)="onCreateProduct()"
+          >
+            <span class="material-icons-outlined">add_circle_outline</span>
+            <span>إضافة منتج</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual Search + Stats Strip + Tree Expand/Collapse Controls -->
+      <div class="header-toolbar-row">
+        <div class="search-group">
+          <div class="search-field">
+            <span class="material-icons-outlined field-leading-icon">search</span>
+            <input
+              type="text"
+              class="pos-input search-input"
+              placeholder="بحث باسم القسم، الشركة، المجموعة أو المنتج..."
+              [value]="searchName()"
+              (input)="onSearchNameInput($event)"
+              (keydown)="onSearchKeyDown($event)"
+              autocomplete="off"
+              aria-label="بحث بالاسم"
+            />
+            @if (searchName()) {
+              <button
+                type="button"
+                class="input-clear-btn"
+                (click)="onClearSearchName()"
+                aria-label="مسح بحث الاسم"
+              >
+                <span class="material-icons-outlined">close</span>
+              </button>
+            }
+          </div>
+
+          <div class="search-field search-barcode-field">
+            <span class="material-icons-outlined field-leading-icon">qr_code_scanner</span>
+            <input
+              type="text"
+              class="pos-input search-input"
+              placeholder="بحث بالباركود أو الكود (Enter للدقيق)..."
+              [value]="searchBarcode()"
+              (input)="onSearchBarcodeInput($event)"
+              (keydown)="onSearchKeyDown($event)"
+              autocomplete="off"
+              aria-label="بحث بالباركود"
+            />
+            @if (searchBarcode()) {
+              <button
+                type="button"
+                class="input-clear-btn"
+                (click)="onClearSearchBarcode()"
+                aria-label="مسح بحث الباركود"
+              >
+                <span class="material-icons-outlined">close</span>
+              </button>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-outline"
+            [disabled]="!searchName().trim() && !searchBarcode().trim()"
+            (click)="onExecuteSearch()"
+            title="تنفيذ البحث الدقيق"
+          >
+            <span class="material-icons-outlined">search</span>
+            <span>بحث</span>
+          </button>
+
+          @if (isSearchActive()) {
+            <button
+              type="button"
+              class="pos-btn pos-btn-danger"
+              (click)="onClearAllSearch()"
+              title="مسح البحث"
+            >
+              <span class="material-icons-outlined">filter_alt_off</span>
+              <span>مسح</span>
+            </button>
+          }
+        </div>
+
+        <div class="tree-controls">
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            (click)="onExpandAll()"
+            title="توسيع كل عناصر الشجرة"
+          >
+            <span class="material-icons-outlined">unfold_more</span>
+            <span>توسيع الكل</span>
+          </button>
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            (click)="onCollapseAll()"
+            title="طي كل عناصر الشجرة"
+          >
+            <span class="material-icons-outlined">unfold_less</span>
+            <span>طي الكل</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Tree Statistics Strip -->
+      <div class="stats-strip">
+        <span class="stat-pill">
+          <span class="material-icons-outlined stat-icon cyan-icon">folder</span>
+          <strong>{{ stats().categories }}</strong>
+          <span>أقسام</span>
+        </span>
+        <span class="stat-sep">/</span>
+        <span class="stat-pill">
+          <span class="material-icons-outlined stat-icon cyan-icon">storefront</span>
+          <strong>{{ stats().brands }}</strong>
+          <span>شركات</span>
+        </span>
+        <span class="stat-sep">/</span>
+        <span class="stat-pill">
+          <span class="material-icons-outlined stat-icon cyan-icon">layers</span>
+          <strong>{{ stats().groups }}</strong>
+          <span>مجموعات</span>
+        </span>
+        <span class="stat-sep">/</span>
+        <span class="stat-pill stat-pill-highlight">
+          <span class="material-icons-outlined stat-icon">inventory_2</span>
+          <strong>{{ stats().products }}</strong>
+          <span>منتجات</span>
+        </span>
+        <span class="stat-sep">/</span>
+        <span class="stat-pill">
+          <span class="material-icons-outlined stat-icon stock-icon">warehouse</span>
+          <strong>{{ stats().stockUnits | number }}</strong>
+          <span>إجمالي الوحدات</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Barcode Not Found Banner -->
+    @if (barcodeNotFoundQuery(); as missingCode) {
+      <div class="not-found-banner" role="alert">
+        <span class="material-icons-outlined">error_outline</span>
+        <div class="banner-text">
+          <strong>الباركود غير موجود:</strong>
+          <span>لا يوجد منتج مسجل بالباركود أو الكود</span>
+          <code dir="ltr">{{ missingCode }}</code>
+        </div>
+        <button
+          type="button"
+          class="pos-btn-icon"
+          (click)="onDismissNotFoundBanner()"
+          aria-label="إغلاق التنبيه"
+        >
+          <span class="material-icons-outlined">close</span>
+        </button>
+      </div>
+    }
+
+    <!-- Main Scrollable Tree Viewport -->
+    <section
+      #treeViewport
+      class="tree-viewport"
+      [class.has-bulk-bar]="isEditMode() && selectedProductsCount() > 0"
+      (scroll)="onViewportScroll()"
+    >
+      @if (isLoading() && fullTree().length === 0) {
+        <div class="tree-state-card pos-card">
+          <div class="tree-spinner"></div>
+          <p>جاري تحميل شجرة المنتجات...</p>
+        </div>
+      } @else if (loadError() && fullTree().length === 0) {
+        <div class="tree-state-card pos-card">
+          <span class="material-icons-outlined state-icon error-icon">error_outline</span>
+          <h3>تعذر تحميل الشجرة</h3>
+          <p>{{ loadError() }}</p>
+          <button type="button" class="pos-btn pos-btn-primary" (click)="onRefresh()">
+            <span class="material-icons-outlined">refresh</span>
+            <span>إعادة المحاولة</span>
+          </button>
+        </div>
+      } @else if (filteredTree().length === 0) {
+        <div class="tree-state-card pos-card">
+          <span class="material-icons-outlined state-icon cyan-icon">account_tree</span>
+          <h3>{{ isSearchActive() ? 'لم يتم العثور على نتائج' : 'شجرة المنتجات فارغة' }}</h3>
+          <p>
+            @if (isSearchActive()) {
+              لا توجد أقسام أو منتجات مطابقة لمعايير البحث الحالية.
+            } @else {
+              ابدأ بإضافة قسم رئيسي جديد أو إضافة منتجات إلى الكتالوج.
+            }
+          </p>
+          <div class="empty-actions">
+            @if (isSearchActive()) {
+              <button type="button" class="pos-btn pos-btn-neutral" (click)="onClearAllSearch()">
+                <span class="material-icons-outlined">filter_alt_off</span>
+                <span>مسح البحث</span>
+              </button>
+            }
+            @if (isEditMode()) {
+              <button
+                type="button"
+                class="pos-btn pos-btn-primary"
+                (click)="onOpenCreateCategory($event)"
+              >
+                <span class="material-icons-outlined">create_new_folder</span>
+                <span>إضافة قسم رئيسي جديد</span>
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="tree-root">
+          <!-- Level 1 Create Category Bar -->
+          @if (isEditMode()) {
+            <div class="level-add-bar">
+              <button
+                type="button"
+                class="pos-btn pos-btn-outline level-add-btn"
+                (click)="onOpenCreateCategory($event)"
+              >
+                <span class="material-icons-outlined">create_new_folder</span>
+                <span>إضافة قسم رئيسي جديد</span>
+              </button>
+            </div>
+          }
+
+          <!-- LEVEL 1: CATEGORY CARDS (Cyan Identity) -->
+          @for (category of filteredTree(); track category.id) {
+            <article
+              class="category-block"
+              [class.is-expanded]="isNodeExpanded('category', category.id)"
+              [class.is-virtual]="category.isVirtual"
+            >
+              <div class="category-row" (click)="onToggleNode('category', category.id, $event)">
+                <div class="row-leading">
+                  <button
+                    type="button"
+                    class="node-toggle-btn category-toggle"
+                    (click)="onToggleNode('category', category.id, $event)"
+                    [attr.aria-expanded]="isNodeExpanded('category', category.id)"
+                    aria-label="توسيع أو طي القسم"
+                  >
+                    <span class="material-icons-outlined">
+                      {{ isNodeExpanded('category', category.id) ? 'expand_more' : 'chevron_left' }}
+                    </span>
+                  </button>
+
+                  <div class="node-icon-badge category-icon-badge">
+                    <span class="material-icons-outlined">
+                      {{ category.isVirtual ? 'folder_special' : 'folder' }}
+                    </span>
+                  </div>
+
+                  <div class="node-title-wrap">
+                    <h2 class="node-title category-title">{{ category.name }}</h2>
+                    @if (category.isVirtual) {
+                      <span class="virtual-pill">تجميع تلقائي</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="row-trailing">
+                  <div class="counts-group">
+                    @if (category.brands.length > 0) {
+                      <span class="count-pill on-cyan">
+                        <span class="material-icons-outlined pill-icon">storefront</span>
+                        {{ category.brands.length }} شركات
+                      </span>
+                    }
+                    <span class="count-pill on-cyan">
+                      <span class="material-icons-outlined pill-icon">layers</span>
+                      {{ category.groupCount }} مجموعات
+                    </span>
+                    <span class="count-pill on-cyan strong-pill">
+                      <span class="material-icons-outlined pill-icon">inventory_2</span>
+                      {{ category.productCount }} منتج
+                    </span>
+                  </div>
+
+                  @if (isEditMode() && !category.isVirtual) {
+                    <div class="node-edit-actions" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="node-action-btn on-cyan-action"
+                        [disabled]="isNodeBusy('category', category.id)"
+                        (click)="onOpenCreateBrand(category, $event)"
+                        title="إضافة شركة داخل هذا القسم"
+                      >
+                        <span class="material-icons-outlined">add_business</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="node-action-btn on-cyan-action"
+                        [disabled]="isNodeBusy('category', category.id)"
+                        (click)="onOpenCreateGroup(category, null, $event)"
+                        title="إضافة مجموعة مباشرة داخل هذا القسم"
+                      >
+                        <span class="material-icons-outlined">library_add</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="node-action-btn on-cyan-action"
+                        [disabled]="isNodeBusy('category', category.id)"
+                        (click)="onOpenRenameNode('category', category.id, category.name, category.isVirtual, $event)"
+                        title="إعادة تسمية القسم"
+                      >
+                        <span class="material-icons-outlined">drive_file_rename_outline</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="node-action-btn on-cyan-action danger-action"
+                        [disabled]="!isCategoryDeletable(category) || isNodeBusy('category', category.id)"
+                        (click)="onDeleteCategory(category, $event)"
+                        [title]="isCategoryDeletable(category) ? 'حذف القسم الفارغ' : 'لا يمكن حذف قسم يحتوي على شركات أو مجموعات أو منتجات'"
+                      >
+                        <span class="material-icons-outlined">delete_outline</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Category Children (Cyan Guide Rail) -->
+              @if (isNodeExpanded('category', category.id)) {
+                <div class="category-children">
+                  <!-- LEVEL 2: BRANDS -->
+                  @for (brand of category.brands; track brand.id) {
+                    <div
+                      class="brand-block"
+                      [class.is-expanded]="isNodeExpanded('brand', brand.id)"
+                    >
+                      <div class="brand-row" (click)="onToggleNode('brand', brand.id, $event)">
+                        <div class="row-leading">
+                          <button
+                            type="button"
+                            class="node-toggle-btn"
+                            (click)="onToggleNode('brand', brand.id, $event)"
+                            [attr.aria-expanded]="isNodeExpanded('brand', brand.id)"
+                            aria-label="توسيع أو طي الشركة"
+                          >
+                            <span class="material-icons-outlined">
+                              {{ isNodeExpanded('brand', brand.id) ? 'expand_more' : 'chevron_left' }}
+                            </span>
+                          </button>
+
+                          <div class="node-icon-badge brand-icon-badge">
+                            <span class="material-icons-outlined">storefront</span>
+                          </div>
+
+                          <div class="node-title-wrap">
+                            <span class="level-tag brand-tag">شركة</span>
+                            <h3 class="node-title brand-title">{{ brand.name }}</h3>
+                          </div>
+                        </div>
+
+                        <div class="row-trailing">
+                          <div class="counts-group">
+                            <span class="count-pill cyan-pill">
+                              <span class="material-icons-outlined pill-icon">layers</span>
+                              {{ brand.groups.length }} مجموعات
+                            </span>
+                            <span class="count-pill cyan-pill strong-pill">
+                              <span class="material-icons-outlined pill-icon">inventory_2</span>
+                              {{ brand.productCount }} منتج
+                            </span>
+                          </div>
+
+                          @if (isEditMode()) {
+                            <div class="node-edit-actions" (click)="$event.stopPropagation()">
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                (click)="onCreateProduct(category, brand, null, $event)"
+                                title="إضافة منتج جديد في هذه الشركة"
+                              >
+                                <span class="material-icons-outlined">post_add</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                [disabled]="isNodeBusy('brand', brand.id)"
+                                (click)="onOpenCreateGroup(category, brand, $event)"
+                                title="إضافة مجموعة منتجات داخل هذه الشركة"
+                              >
+                                <span class="material-icons-outlined">add</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                [disabled]="isNodeBusy('brand', brand.id)"
+                                (click)="onOpenRenameNode('brand', brand.id, brand.name, false, $event)"
+                                title="إعادة تسمية الشركة"
+                              >
+                                <span class="material-icons-outlined">drive_file_rename_outline</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                [disabled]="isNodeBusy('brand', brand.id)"
+                                (click)="onOpenMoveBrand(category, brand, $event)"
+                                title="نقل الشركة إلى قسم آخر"
+                              >
+                                <span class="material-icons-outlined">drive_file_move</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="node-action-btn danger-action"
+                                [disabled]="!isBrandDeletable(brand) || isNodeBusy('brand', brand.id)"
+                                (click)="onDeleteBrand(brand, $event)"
+                                [title]="isBrandDeletable(brand) ? 'حذف الشركة الفارغة' : 'لا يمكن حذف شركة تحتوي على مجموعات'"
+                              >
+                                <span class="material-icons-outlined">delete_outline</span>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- LEVEL 3: BRAND GROUPS -->
+                      @if (isNodeExpanded('brand', brand.id)) {
+                        <div class="brand-children">
+                          @for (group of brand.groups; track group.id) {
+                            <div
+                              class="group-block"
+                              [class.is-expanded]="isNodeExpanded('group', group.id)"
+                            >
+                              <div
+                                class="group-row"
+                                (click)="onToggleNode('group', group.id, $event)"
+                              >
+                                <div class="row-leading">
+                                  <button
+                                    type="button"
+                                    class="node-toggle-btn"
+                                    (click)="onToggleNode('group', group.id, $event)"
+                                    [attr.aria-expanded]="isNodeExpanded('group', group.id)"
+                                    aria-label="توسيع أو طي المجموعة"
+                                  >
+                                    <span class="material-icons-outlined">
+                                      {{ isNodeExpanded('group', group.id) ? 'expand_more' : 'chevron_left' }}
+                                    </span>
+                                  </button>
+
+                                  <div class="node-icon-badge group-icon-badge">
+                                    <span class="material-icons-outlined">layers</span>
+                                  </div>
+
+                                  <div class="node-title-wrap">
+                                    <span class="level-tag group-tag">مجموعة</span>
+                                    <h4 class="node-title group-title">{{ group.name }}</h4>
+                                    @if (group.isPriceUnified) {
+                                      <span
+                                        class="unified-price-pill"
+                                        title="سعر البيع موحّد لجميع منتجات هذه المجموعة"
+                                      >
+                                        <span class="material-icons-outlined pill-icon">sell</span>
+                                        سعر موحّد
+                                      </span>
+                                    }
+                                  </div>
+                                </div>
+
+                                <div class="row-trailing">
+                                  <span class="count-pill cyan-pill strong-pill">
+                                    <span class="material-icons-outlined pill-icon">inventory_2</span>
+                                    {{ group.products.length }} منتج
+                                  </span>
+
+                                  @if (isEditMode() && !group.isVirtual) {
+                                    <div
+                                      class="node-edit-actions"
+                                      (click)="$event.stopPropagation()"
+                                    >
+                                      <button
+                                        type="button"
+                                        class="node-action-btn"
+                                        (click)="onCreateProduct(category, brand, group, $event)"
+                                        title="إضافة منتج جديد في هذه المجموعة"
+                                      >
+                                        <span class="material-icons-outlined">post_add</span>
+                                      </button>
+                                      @if (group.isPriceUnified) {
+                                        <button
+                                          type="button"
+                                          class="node-action-btn price-edit-action"
+                                          [disabled]="isNodeBusy('group', group.id)"
+                                          (click)="onOpenGroupSellingPriceEdit(group, $event)"
+                                          title="تعديل سعر البيع الموحّد لجميع منتجات المجموعة"
+                                        >
+                                          <span class="material-icons-outlined">price_change</span>
+                                        </button>
+                                      }
+                                      <button
+                                        type="button"
+                                        class="node-action-btn"
+                                        [class.is-unified-active]="group.isPriceUnified"
+                                        [disabled]="isNodeBusy('group', group.id)"
+                                        (click)="onToggleGroupPriceUnification(group, $event)"
+                                        [title]="group.isPriceUnified ? 'إلغاء السعر الموحّد (لن تتغير الأسعار الحالية)' : 'تفعيل السعر الموحّد (لن تتغير الأسعار الحالية)'"
+                                      >
+                                        <span class="material-icons-outlined">
+                                          {{ group.isPriceUnified ? 'link_off' : 'link' }}
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="node-action-btn"
+                                        [disabled]="isNodeBusy('group', group.id)"
+                                        (click)="onOpenRenameNode('group', group.id, group.name, group.isVirtual, $event)"
+                                        title="إعادة تسمية المجموعة"
+                                      >
+                                        <span class="material-icons-outlined">drive_file_rename_outline</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="node-action-btn"
+                                        [disabled]="isNodeBusy('group', group.id)"
+                                        (click)="onOpenMoveGroup(category, brand, group, $event)"
+                                        title="نقل المجموعة إلى شركة أخرى"
+                                      >
+                                        <span class="material-icons-outlined">drive_file_move</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        class="node-action-btn danger-action"
+                                        [disabled]="!isGroupDeletable(group) || isNodeBusy('group', group.id)"
+                                        (click)="onDeleteGroup(group, $event)"
+                                        [title]="isGroupDeletable(group) ? 'حذف المجموعة الفارغة' : 'لا يمكن حذف مجموعة تحتوي على منتجات'"
+                                      >
+                                        <span class="material-icons-outlined">delete_outline</span>
+                                      </button>
+                                    </div>
+                                  }
+                                </div>
+                              </div>
+
+                              <!-- LEVEL 4: LEAF PRODUCTS TABLE -->
+                              @if (isNodeExpanded('group', group.id)) {
+                                <div class="group-products-container">
+                                  @if (group.products.length === 0) {
+                                    <div class="empty-leaf-notice">
+                                      <span class="material-icons-outlined">inventory_2</span>
+                                      <span>لا توجد منتجات مسجلة في هذه المجموعة حالياً.</span>
+                                    </div>
+                                  } @else {
+                                    <app-product-list-table
+                                      [products]="group.products"
+                                      [isAdmin]="isAdmin()"
+                                      [compact]="true"
+                                      [highlightedProductId]="highlightedProductId()"
+                                      [showCheckbox]="isEditMode()"
+                                      [showMoveAction]="isEditMode()"
+                                      [selectedIds]="selectedProductIdsArray()"
+                                      (editProduct)="onEditProduct($event)"
+                                      (adjustStock)="onOpenStockDialog($event)"
+                                      (moveProduct)="onOpenMoveSingleProduct($event)"
+                                      (deleteProduct)="onDeleteProduct($event)"
+                                      (toggleSelect)="onToggleProductSelect($event)"
+                                    ></app-product-list-table>
+                                  }
+                                </div>
+                              }
+                            </div>
+                          }
+
+                          @if (brand.groups.length === 0 && !isEditMode()) {
+                            <div class="empty-leaf-notice">
+                              <span class="material-icons-outlined">layers_clear</span>
+                              <span>لا توجد مجموعات مسجلة في هذه الشركة.</span>
+                            </div>
+                          }
+
+                          @if (isEditMode()) {
+                            <div class="inline-add-row">
+                              <button
+                                type="button"
+                                class="pos-btn pos-btn-neutral inline-add-btn"
+                                (click)="onOpenCreateGroup(category, brand, $event)"
+                              >
+                                <span class="material-icons-outlined">add</span>
+                                <span>إضافة مجموعة في "{{ brand.name }}"</span>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  <!-- LEVEL 3 DIRECT GROUPS (No Brand) & Virtual Direct Bucket -->
+                  @for (group of category.directGroups; track group.id) {
+                    <div
+                      class="group-block direct-group-block"
+                      [class.is-expanded]="isNodeExpanded('group', group.id)"
+                      [class.is-virtual]="group.isVirtual"
+                    >
+                      <div class="group-row" (click)="onToggleNode('group', group.id, $event)">
+                        <div class="row-leading">
+                          <button
+                            type="button"
+                            class="node-toggle-btn"
+                            (click)="onToggleNode('group', group.id, $event)"
+                            [attr.aria-expanded]="isNodeExpanded('group', group.id)"
+                            aria-label="توسيع أو طي المجموعة"
+                          >
+                            <span class="material-icons-outlined">
+                              {{ isNodeExpanded('group', group.id) ? 'expand_more' : 'chevron_left' }}
+                            </span>
+                          </button>
+
+                          <div class="node-icon-badge group-icon-badge">
+                            <span class="material-icons-outlined">
+                              {{ group.isVirtual ? 'inventory' : 'layers' }}
+                            </span>
+                          </div>
+
+                          <div class="node-title-wrap">
+                            <span class="level-tag group-tag">
+                              {{ group.isVirtual ? 'تجميع تلقائي' : 'مجموعة مباشرة' }}
+                            </span>
+                            <h4 class="node-title group-title">{{ group.name }}</h4>
+                            @if (!group.isVirtual && group.isPriceUnified) {
+                              <span class="unified-price-pill">
+                                <span class="material-icons-outlined pill-icon">sell</span>
+                                سعر موحّد
+                              </span>
+                            }
+                          </div>
+                        </div>
+
+                        <div class="row-trailing">
+                          <span class="count-pill cyan-pill strong-pill">
+                            <span class="material-icons-outlined pill-icon">inventory_2</span>
+                            {{ group.products.length }} منتج
+                          </span>
+
+                          @if (isEditMode() && !group.isVirtual) {
+                            <div class="node-edit-actions" (click)="$event.stopPropagation()">
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                (click)="onCreateProduct(category, null, group, $event)"
+                                title="إضافة منتج جديد في هذه المجموعة"
+                              >
+                                <span class="material-icons-outlined">post_add</span>
+                              </button>
+                              @if (group.isPriceUnified) {
+                                <button
+                                  type="button"
+                                  class="node-action-btn price-edit-action"
+                                  [disabled]="isNodeBusy('group', group.id)"
+                                  (click)="onOpenGroupSellingPriceEdit(group, $event)"
+                                  title="تعديل سعر البيع الموحّد لجميع منتجات المجموعة"
+                                >
+                                  <span class="material-icons-outlined">price_change</span>
+                                </button>
+                              }
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                [class.is-unified-active]="group.isPriceUnified"
+                                [disabled]="isNodeBusy('group', group.id)"
+                                (click)="onToggleGroupPriceUnification(group, $event)"
+                                [title]="group.isPriceUnified ? 'إلغاء السعر الموحّد (لن تتغير الأسعار الحالية)' : 'تفعيل السعر الموحّد (لن تتغير الأسعار الحالية)'"
+                              >
+                                <span class="material-icons-outlined">
+                                  {{ group.isPriceUnified ? 'link_off' : 'link' }}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                [disabled]="isNodeBusy('group', group.id)"
+                                (click)="onOpenRenameNode('group', group.id, group.name, group.isVirtual, $event)"
+                                title="إعادة تسمية المجموعة"
+                              >
+                                <span class="material-icons-outlined">drive_file_rename_outline</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="node-action-btn"
+                                [disabled]="isNodeBusy('group', group.id)"
+                                (click)="onOpenMoveGroup(category, null, group, $event)"
+                                title="نقل المجموعة إلى شركة"
+                              >
+                                <span class="material-icons-outlined">drive_file_move</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="node-action-btn danger-action"
+                                [disabled]="!isGroupDeletable(group) || isNodeBusy('group', group.id)"
+                                (click)="onDeleteGroup(group, $event)"
+                                [title]="isGroupDeletable(group) ? 'حذف المجموعة الفارغة' : 'لا يمكن حذف مجموعة تحتوي على منتجات'"
+                              >
+                                <span class="material-icons-outlined">delete_outline</span>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      @if (isNodeExpanded('group', group.id)) {
+                        <div class="group-products-container">
+                          @if (group.products.length === 0) {
+                            <div class="empty-leaf-notice">
+                              <span class="material-icons-outlined">inventory_2</span>
+                              <span>لا توجد منتجات مسجلة في هذه المجموعة حالياً.</span>
+                            </div>
+                          } @else {
+                            <app-product-list-table
+                              [products]="group.products"
+                              [isAdmin]="isAdmin()"
+                              [compact]="true"
+                              [highlightedProductId]="highlightedProductId()"
+                              [showCheckbox]="isEditMode()"
+                              [showMoveAction]="isEditMode()"
+                              [selectedIds]="selectedProductIdsArray()"
+                              (editProduct)="onEditProduct($event)"
+                              (adjustStock)="onOpenStockDialog($event)"
+                              (moveProduct)="onOpenMoveSingleProduct($event)"
+                              (deleteProduct)="onDeleteProduct($event)"
+                              (toggleSelect)="onToggleProductSelect($event)"
+                            ></app-product-list-table>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if (category.brands.length === 0 && category.directGroups.length === 0 && !isEditMode()) {
+                    <div class="empty-leaf-notice">
+                      <span class="material-icons-outlined">folder_open</span>
+                      <span>هذا القسم فارغ حالياً.</span>
+                    </div>
+                  }
+
+                  @if (isEditMode() && !category.isVirtual) {
+                    <div class="inline-add-row">
+                      <button
+                        type="button"
+                        class="pos-btn pos-btn-neutral inline-add-btn"
+                        (click)="onOpenCreateBrand(category, $event)"
+                      >
+                        <span class="material-icons-outlined">add_business</span>
+                        <span>إضافة شركة في "{{ category.name }}"</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="pos-btn pos-btn-neutral inline-add-btn"
+                        (click)="onOpenCreateGroup(category, null, $event)"
+                      >
+                        <span class="material-icons-outlined">library_add</span>
+                        <span>إضافة مجموعة مباشرة في "{{ category.name }}"</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Floating Bulk Move Bar (Edit Mode) -->
+    @if (isEditMode() && selectedProductsCount() > 0) {
+      <div class="bulk-action-bar pos-card">
+        <div class="bulk-info">
+          <span class="material-icons-outlined bulk-icon">checklist</span>
+          <span>تم تحديد <strong>{{ selectedProductsCount() }}</strong> منتج</span>
+        </div>
+        <div class="bulk-actions">
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            (click)="onOpenBulkMoveProducts()"
+          >
+            <span class="material-icons-outlined">drive_file_move</span>
+            <span>نقل المحدد إلى مجموعة...</span>
+          </button>
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            (click)="onClearSelection()"
+          >
+            <span>إلغاء التحديد</span>
+          </button>
+        </div>
+      </div>
+    }
+  </main>
+
+  <!-- Left Navigation Sidebar -->
+  <app-sidebar [expanded]="sidebarExpanded()" (toggle)="onToggleSidebar()"></app-sidebar>
+
+  <!-- Inline Modal 1: Create Category / Brand / Group -->
+  @if (createModal(); as modal) {
+    <div class="pos-modal-backdrop" (click)="!isCreateSubmitting() && closeCreateModal()">
+      <div
+        class="pos-modal"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="pos-modal-header">
+          <h3 class="pos-modal-title">
+            <span class="material-icons-outlined modal-icon">create_new_folder</span>
+            <span>{{ getCreateModalTitle() }}</span>
+          </h3>
+          <button
+            type="button"
+            class="pos-btn-icon"
+            [disabled]="isCreateSubmitting()"
+            (click)="closeCreateModal()"
+            aria-label="إغلاق"
+          >
+            <span class="material-icons-outlined">close</span>
+          </button>
+        </header>
+
+        <form (submit)="onSubmitCreate($event)">
+          <div class="pos-modal-body modal-form-body">
+            <div class="form-field">
+              <label for="tree-create-name" class="field-label">الاسم <span class="req">*</span></label>
+              <input
+                id="tree-create-name"
+                type="text"
+                class="pos-input"
+                placeholder="أدخل الاسم (حرفان على الأقل)..."
+                [value]="createNameInput()"
+                (input)="onCreateNameInput($event)"
+                autocomplete="off"
+                autofocus
+              />
+            </div>
+
+            @if (modal.kind === 'group') {
+              <label class="checkbox-field">
+                <input
+                  type="checkbox"
+                  [checked]="createIsPriceUnified()"
+                  (change)="onCreateUnifiedToggle($event)"
+                />
+                <span>تفعيل السعر الموحّد لمنتجات هذه المجموعة</span>
+              </label>
+            }
+
+            @if (createError(); as error) {
+              <div class="modal-error" role="alert">{{ error }}</div>
+            }
+          </div>
+
+          <footer class="pos-modal-footer">
+            <button
+              type="submit"
+              class="pos-btn pos-btn-primary"
+              [disabled]="isCreateSubmitting() || createNameInput().trim().length < 2"
+            >
+              <span class="material-icons-outlined">check</span>
+              <span>{{ isCreateSubmitting() ? 'جاري الإنشاء...' : 'إنشاء' }}</span>
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              [disabled]="isCreateSubmitting()"
+              (click)="closeCreateModal()"
+            >
+              <span>إلغاء</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Inline Modal 2: Rename Node -->
+  @if (renameModal(); as modal) {
+    <div class="pos-modal-backdrop" (click)="!isRenameSubmitting() && closeRenameModal()">
+      <div
+        class="pos-modal"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="pos-modal-header">
+          <h3 class="pos-modal-title">
+            <span class="material-icons-outlined modal-icon">drive_file_rename_outline</span>
+            <span>إعادة تسمية {{ getNodeKindLabel(modal.kind) }}</span>
+          </h3>
+          <button
+            type="button"
+            class="pos-btn-icon"
+            [disabled]="isRenameSubmitting()"
+            (click)="closeRenameModal()"
+            aria-label="إغلاق"
+          >
+            <span class="material-icons-outlined">close</span>
+          </button>
+        </header>
+
+        <form (submit)="onSubmitRename($event)">
+          <div class="pos-modal-body modal-form-body">
+            <div class="form-field">
+              <label for="tree-rename-input" class="field-label">الاسم الجديد <span class="req">*</span></label>
+              <input
+                id="tree-rename-input"
+                type="text"
+                class="pos-input"
+                [value]="renameInput()"
+                (input)="onRenameInput($event)"
+                autocomplete="off"
+                autofocus
+              />
+            </div>
+
+            @if (renameError(); as error) {
+              <div class="modal-error" role="alert">{{ error }}</div>
+            }
+          </div>
+
+          <footer class="pos-modal-footer">
+            <button
+              type="submit"
+              class="pos-btn pos-btn-primary"
+              [disabled]="isRenameSubmitting() || renameInput().trim().length < 2"
+            >
+              <span class="material-icons-outlined">save</span>
+              <span>{{ isRenameSubmitting() ? 'جاري الحفظ...' : 'حفظ الاسم' }}</span>
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              [disabled]="isRenameSubmitting()"
+              (click)="closeRenameModal()"
+            >
+              <span>إلغاء</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Inline Modal 3: Move Brand / Group / Product(s) -->
+  @if (moveModal(); as modal) {
+    <div class="pos-modal-backdrop" (click)="!isMoveSubmitting() && closeMoveModal()">
+      <div
+        class="pos-modal"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="pos-modal-header">
+          <h3 class="pos-modal-title">
+            <span class="material-icons-outlined modal-icon">drive_file_move</span>
+            <span>{{ getMoveModalTitle() }}</span>
+          </h3>
+          <button
+            type="button"
+            class="pos-btn-icon"
+            [disabled]="isMoveSubmitting()"
+            (click)="closeMoveModal()"
+            aria-label="إغلاق"
+          >
+            <span class="material-icons-outlined">close</span>
+          </button>
+        </header>
+
+        <form (submit)="onSubmitMove($event)">
+          <div class="pos-modal-body modal-form-body">
+            <!-- Step 1: Target Category -->
+            <div class="form-field">
+              <label for="move-cat-select" class="field-label">القسم الهدف <span class="req">*</span></label>
+              <select
+                id="move-cat-select"
+                class="pos-input"
+                [value]="moveCategoryId()"
+                (change)="onMoveCategoryChange($event)"
+              >
+                <option value="">— اختر القسم —</option>
+                @for (cat of moveCategoryOptions(); track cat.id) {
+                  <option [value]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+            </div>
+
+            <!-- Step 2: Target Brand (for Group or Product move) -->
+            @if (modal.kind === 'group' || modal.kind === 'product') {
+              <div class="form-field">
+                <label for="move-brand-select" class="field-label">
+                  الشركة الهدف <span class="req">*</span>
+                </label>
+                <select
+                  id="move-brand-select"
+                  class="pos-input"
+                  [disabled]="!moveCategoryId()"
+                  [value]="moveBrandId()"
+                  (change)="onMoveBrandChange($event)"
+                >
+                  <option value="">— اختر الشركة —</option>
+                  @if (modal.kind === 'product' && moveHasDirectGroups()) {
+                    <option [value]="directBrandSentinel">مجموعات مباشرة بدون شركة</option>
+                  }
+                  @for (brand of moveBrandOptions(); track brand.id) {
+                    <option [value]="brand.id">{{ brand.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            <!-- Step 3: Target Group (for Product move) -->
+            @if (modal.kind === 'product') {
+              <div class="form-field">
+                <label for="move-group-select" class="field-label">
+                  المجموعة الهدف <span class="req">*</span>
+                </label>
+                <select
+                  id="move-group-select"
+                  class="pos-input"
+                  [disabled]="!moveBrandId()"
+                  [value]="moveGroupId()"
+                  (change)="onMoveGroupChange($event)"
+                >
+                  <option value="">— اختر المجموعة —</option>
+                  @for (group of moveGroupOptions(); track group.id) {
+                    <option [value]="group.id">{{ group.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            @if (moveError(); as error) {
+              <div class="modal-error" role="alert">{{ error }}</div>
+            }
+          </div>
+
+          <footer class="pos-modal-footer">
+            <button
+              type="submit"
+              class="pos-btn pos-btn-primary"
+              [disabled]="!canSubmitMove()"
+            >
+              <span class="material-icons-outlined">drive_file_move</span>
+              <span>{{ isMoveSubmitting() ? 'جاري النقل...' : 'تأكيد النقل' }}</span>
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              [disabled]="isMoveSubmitting()"
+              (click)="closeMoveModal()"
+            >
+              <span>إلغاء</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Inline Modal 4: Direct Group Unified Selling Price Input -->
+  @if (groupPriceInputModal(); as modal) {
+    <div class="pos-modal-backdrop" (click)="closeGroupPriceInputModal()">
+      <div
+        class="pos-modal"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="pos-modal-header">
+          <h3 class="pos-modal-title">
+            <span class="material-icons-outlined modal-icon">price_change</span>
+            <span>تعديل السعر الموحّد — {{ modal.groupName }}</span>
+          </h3>
+          <button
+            type="button"
+            class="pos-btn-icon"
+            (click)="closeGroupPriceInputModal()"
+            aria-label="إغلاق"
+          >
+            <span class="material-icons-outlined">close</span>
+          </button>
+        </header>
+
+        <form (submit)="onProceedGroupPriceConfirm($event)">
+          <div class="pos-modal-body modal-form-body">
+            <div class="group-summary-preview">
+              <span>عدد المنتجات في المجموعة: <strong>{{ modal.summary.productCount }}</strong></span>
+              @if (modal.summary.distinctSellingPrices.length > 0) {
+                <div class="preview-prices">
+                  <span>أسعار البيع الحالية:</span>
+                  @for (p of modal.summary.distinctSellingPrices; track $index) {
+                    <span class="pos-badge pos-badge-primary" dir="ltr">
+                      {{ p | number:'1.2-2' }} ج.م
+                    </span>
+                  }
+                </div>
+              }
+              @if (modal.summary.hasBuyingPriceDiscrepancy) {
+                <div class="preview-prices">
+                  <span>أسعار الشراء الحالية (مختلفة):</span>
+                  @for (p of modal.summary.distinctBuyingPrices; track $index) {
+                    <span class="pos-badge pos-badge-warning" dir="ltr">
+                      {{ p | number:'1.2-2' }} ج.م
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="form-field">
+              <label for="group-selling-price-input" class="field-label">
+                سعر البيع الموحّد الجديد (ج.م) <span class="req">*</span>
+              </label>
+              <input
+                id="group-selling-price-input"
+                type="number"
+                class="pos-input no-spinner"
+                min="0"
+                step="0.01"
+                placeholder="مثال: 25.00"
+                [value]="groupPriceInputValue()"
+                (input)="onGroupPriceInputChange($event)"
+                autofocus
+              />
+            </div>
+
+            @if (groupPriceInputError(); as error) {
+              <div class="modal-error" role="alert">{{ error }}</div>
+            }
+          </div>
+
+          <footer class="pos-modal-footer">
+            <button type="submit" class="pos-btn pos-btn-primary">
+              <span class="material-icons-outlined">arrow_back</span>
+              <span>مراجعة وتأكيد السعر</span>
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              (click)="closeGroupPriceInputModal()"
+            >
+              <span>إلغاء</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Shared Unified Price Confirmation Modal (Step 2 for Direct Group Bulk Price) -->
+  <app-unified-price-modal
+    [isOpen]="groupPriceConfirm() !== null"
+    [groupName]="groupPriceConfirm()?.groupName ?? ''"
+    [summary]="groupPriceConfirm()?.summary ?? null"
+    [proposedSellingPrice]="groupPriceConfirm()?.proposedSellingPrice ?? 0"
+    mode="group-bulk"
+    [isSubmitting]="isGroupPriceSubmitting()"
+    (decision)="onGroupPriceDecision($event)"
+  ></app-unified-price-modal>
+
+  <!-- Shared Stock Adjustment Dialog -->
+  <app-stock-adjustment-dialog
+    [isOpen]="isStockDialogOpen()"
+    [product]="stockDialogProduct()"
+    (closed)="onCloseStockDialog()"
+    (adjusted)="onStockAdjusted($event)"
+  ></app-stock-adjustment-dialog>
+</div>

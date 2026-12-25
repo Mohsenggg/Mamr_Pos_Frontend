@@ -1,0 +1,966 @@
+<div class="manage-layout" dir="rtl" (click)="onCloseDropdowns()">
+  <main class="manage-main">
+    <!-- Top Header Bar -->
+    <header class="manage-header pos-card">
+      <div class="header-start">
+        <button
+          type="button"
+          class="pos-btn-icon mobile-menu-btn"
+          (click)="onToggleSidebar()"
+          aria-label="القائمة الجانبية"
+        >
+          <span class="material-icons-outlined">menu</span>
+        </button>
+
+        <button
+          type="button"
+          class="pos-btn pos-btn-neutral"
+          (click)="onBack()"
+          title="العودة"
+        >
+          <span class="material-icons-outlined">arrow_forward</span>
+          <span>{{ returnTarget() === 'tree' ? 'الشجرة' : 'المنتجات' }}</span>
+        </button>
+
+        <div class="title-block">
+          <h1 class="page-title">{{ pageTitle() }}</h1>
+          @if (form.isEditMode() && form.name()) {
+            <span class="pos-badge pos-badge-primary">{{ form.name() }}</span>
+          }
+          @if (form.isPriceUnified() && form.resolvedGroupName()) {
+            <span class="pos-badge pos-badge-primary unified-header-badge">
+              <span class="material-icons-outlined badge-icon">sell</span>
+              مجموعة موحّدة: {{ form.resolvedGroupName() }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Tab Switcher -->
+      <nav class="tab-switcher" aria-label="أقسام صفحة المنتج">
+        <button
+          type="button"
+          class="pos-btn"
+          [class.pos-btn-primary]="activeTab() === 'basic'"
+          [class.pos-btn-neutral]="activeTab() !== 'basic'"
+          (click)="onSelectTab('basic')"
+        >
+          <span class="material-icons-outlined">inventory_2</span>
+          <span>المعلومات الأساسية والتسعير والمخزون</span>
+        </button>
+
+        <button
+          type="button"
+          class="pos-btn"
+          [class.pos-btn-primary]="activeTab() === 'composition'"
+          [class.pos-btn-neutral]="activeTab() !== 'composition'"
+          (click)="onSelectTab('composition')"
+        >
+          <span class="material-icons-outlined">science</span>
+          <span>المكونات</span>
+          @if (form.materials().length > 0) {
+            <span class="tab-count-pill">{{ form.materials().length }}</span>
+          }
+        </button>
+      </nav>
+    </header>
+
+    <!-- Scrollable Form Content -->
+    <div class="form-viewport">
+      @if (isPageLoading()) {
+        <div class="state-card pos-card">
+          <div class="loading-spinner"></div>
+          <p>جاري تحميل بيانات المنتج...</p>
+        </div>
+      } @else if (pageError()) {
+        <div class="state-card pos-card">
+          <span class="material-icons-outlined error-icon">error_outline</span>
+          <h3>تعذر فتح صفحة المنتج</h3>
+          <p>{{ pageError() }}</p>
+          <button type="button" class="pos-btn pos-btn-primary" (click)="onBack()">
+            <span class="material-icons-outlined">arrow_forward</span>
+            <span>العودة</span>
+          </button>
+        </div>
+      } @else {
+        <form class="manage-form" (submit)="onSave($event)" (click)="$event.stopPropagation()">
+          <!-- =========================================================
+               TAB 1: BASIC INFO, HIERARCHY, PRICING, STOCK, BARCODES, CONVERSIONS
+               ========================================================= -->
+          @if (activeTab() === 'basic') {
+            <!-- Section 1: Basic Information & Hierarchy -->
+            <section class="form-card pos-card">
+              <div class="card-header">
+                <div class="card-heading">
+                  <span class="material-icons-outlined section-icon">info</span>
+                  <h2 class="card-title">البيانات الأساسية والتصنيف</h2>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="basic-grid">
+                  <div class="field-group span-2">
+                    <label for="prod-name" class="field-label">
+                      اسم المنتج <span class="req">*</span>
+                    </label>
+                    <input
+                      id="prod-name"
+                      type="text"
+                      class="pos-input"
+                      placeholder="أدخل الاسم الكامل للمنتج..."
+                      [value]="form.name()"
+                      (input)="onNameInput($event)"
+                      autocomplete="off"
+                    />
+                  </div>
+
+                  <div class="field-group">
+                    <label for="prod-code" class="field-label">الكود (اختياري)</label>
+                    <input
+                      id="prod-code"
+                      type="text"
+                      class="pos-input"
+                      dir="ltr"
+                      placeholder="مثال: SKU-1001"
+                      [value]="form.code()"
+                      (input)="onCodeInput($event)"
+                      autocomplete="off"
+                    />
+                  </div>
+
+                  <div class="field-group">
+                    <label for="prod-type" class="field-label">نوع المنتج</label>
+                    <select
+                      id="prod-type"
+                      class="pos-input"
+                      [value]="form.type()"
+                      (change)="onTypeChange($event)"
+                    >
+                      <option value="inventory">مخزني (Inventory)</option>
+                      <option value="service">خدمة (Service)</option>
+                      <option value="bundle">حزمة / باقة (Bundle)</option>
+                      <option value="raw">مادة خام (Raw)</option>
+                    </select>
+                  </div>
+
+                  <div class="field-group">
+                    <label for="prod-status" class="field-label">الحالة</label>
+                    <select
+                      id="prod-status"
+                      class="pos-input"
+                      [value]="form.status()"
+                      (change)="onStatusChange($event)"
+                    >
+                      <option value="active">نشط</option>
+                      <option value="inactive">غير نشط</option>
+                      <option value="draft">مسودة</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Cascading Hierarchy Row: Category -> Brand -> Product Group -->
+                <div class="hierarchy-grid">
+                  <!-- Category -->
+                  <div class="field-group dropdown-field" (click)="$event.stopPropagation()">
+                    <label class="field-label">القسم</label>
+                    <div class="select-trigger-row">
+                      <button
+                        #catTrigger
+                        type="button"
+                        class="pos-input select-trigger"
+                        [class.has-value]="form.categoryId() !== null"
+                        (click)="onToggleDropdown('category', $event)"
+                      >
+                        <span class="trigger-text">{{ selectedCategoryLabel() }}</span>
+                        <span class="material-icons-outlined">expand_more</span>
+                      </button>
+                      @if (form.categoryId()) {
+                        <button
+                          type="button"
+                          class="pos-btn-icon"
+                          (click)="onClearCategory($event)"
+                          title="مسح القسم"
+                          aria-label="مسح القسم"
+                        >
+                          <span class="material-icons-outlined">close</span>
+                        </button>
+                      }
+                    </div>
+                    <app-floating-dropdown
+                      [isOpen]="activeDropdown() === 'category'"
+                      [trigger]="catTrigger"
+                      [options]="categoryOptions()"
+                      displayKey="name"
+                      title="اختر القسم"
+                      searchPlaceholder="بحث في الأقسام..."
+                      addActionText="إضافة قسم جديد"
+                      emptyMessage="لا توجد أقسام"
+                      (itemSelected)="onSelectCategory($event)"
+                      (addClicked)="onOpenQuickAdd('category')"
+                      (closeDropdown)="onCloseDropdowns()"
+                    ></app-floating-dropdown>
+                  </div>
+
+                  <!-- Brand -->
+                  <div class="field-group dropdown-field" (click)="$event.stopPropagation()">
+                    <label class="field-label">الشركة / العلامة التجارية</label>
+                    <div class="select-trigger-row">
+                      <button
+                        #brandTrigger
+                        type="button"
+                        class="pos-input select-trigger"
+                        [class.has-value]="form.brandId() !== null"
+                        [disabled]="!form.categoryId()"
+                        (click)="onToggleDropdown('brand', $event)"
+                      >
+                        <span class="trigger-text">{{ selectedBrandLabel() }}</span>
+                        <span class="material-icons-outlined">expand_more</span>
+                      </button>
+                      @if (form.brandId()) {
+                        <button
+                          type="button"
+                          class="pos-btn-icon"
+                          (click)="onClearBrand($event)"
+                          title="مسح الشركة"
+                          aria-label="مسح الشركة"
+                        >
+                          <span class="material-icons-outlined">close</span>
+                        </button>
+                      }
+                    </div>
+                    <app-floating-dropdown
+                      [isOpen]="activeDropdown() === 'brand'"
+                      [trigger]="brandTrigger"
+                      [options]="brandOptions()"
+                      displayKey="name"
+                      title="اختر الشركة"
+                      searchPlaceholder="بحث في الشركات..."
+                      addActionText="إضافة شركة جديدة"
+                      emptyMessage="لا توجد شركات في هذا القسم"
+                      (itemSelected)="onSelectBrand($event)"
+                      (addClicked)="onOpenQuickAdd('brand')"
+                      (closeDropdown)="onCloseDropdowns()"
+                    ></app-floating-dropdown>
+                  </div>
+
+                  <!-- Product Group -->
+                  <div class="field-group dropdown-field" (click)="$event.stopPropagation()">
+                    <label class="field-label">مجموعة المنتجات</label>
+                    <div class="select-trigger-row">
+                      <button
+                        #groupTrigger
+                        type="button"
+                        class="pos-input select-trigger"
+                        [class.has-value]="form.productGroupId() !== null"
+                        [disabled]="!form.categoryId()"
+                        (click)="onToggleDropdown('group', $event)"
+                      >
+                        <span class="trigger-text">{{ selectedGroupLabel() }}</span>
+                        <span class="material-icons-outlined">expand_more</span>
+                      </button>
+                      @if (form.productGroupId()) {
+                        <button
+                          type="button"
+                          class="pos-btn-icon"
+                          (click)="onClearGroup($event)"
+                          title="مسح المجموعة"
+                          aria-label="مسح المجموعة"
+                        >
+                          <span class="material-icons-outlined">close</span>
+                        </button>
+                      }
+                    </div>
+                    <app-floating-dropdown
+                      [isOpen]="activeDropdown() === 'group'"
+                      [trigger]="groupTrigger"
+                      [options]="groupOptions()"
+                      displayKey="name"
+                      title="اختر مجموعة المنتجات"
+                      searchPlaceholder="بحث في المجموعات..."
+                      addActionText="إضافة مجموعة جديدة"
+                      emptyMessage="لا توجد مجموعات متاحة"
+                      (itemSelected)="onSelectGroup($event)"
+                      (addClicked)="onOpenQuickAdd('group')"
+                      (closeDropdown)="onCloseDropdowns()"
+                    ></app-floating-dropdown>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 2: Product-Level Pricing Panel -->
+            <section class="form-card pos-card">
+              <div class="card-header">
+                <div class="card-heading">
+                  <span class="material-icons-outlined section-icon">payments</span>
+                  <h2 class="card-title">التسعير وهامش الربح</h2>
+
+                  @if (form.isEditMode()) {
+                    @if (form.isCustomPrice()) {
+                      <span class="pos-badge pos-badge-primary">
+                        سعر مخصص للفرع (السعر العام: {{ form.baseSellingPrice() | number:'1.2-2' }} ج.م)
+                      </span>
+                    } @else {
+                      <span class="pos-badge pos-badge-neutral">
+                        سعر عام موروث ({{ form.baseSellingPrice() | number:'1.2-2' }} ج.م)
+                      </span>
+                    }
+                  }
+                </div>
+
+                @if (form.isEditMode() && form.isCustomPrice()) {
+                  <button
+                    type="button"
+                    class="pos-btn pos-btn-outline"
+                    [disabled]="isBusy()"
+                    (click)="onResetCustomPrice()"
+                  >
+                    <span class="material-icons-outlined">restore</span>
+                    <span>استعادة السعر العام</span>
+                  </button>
+                }
+              </div>
+
+              <div class="card-body">
+                <div class="pricing-grid">
+                  <!-- Buying Price -->
+                  <div class="field-group">
+                    <label for="buying-price" class="field-label">سعر الشراء (ج.م)</label>
+                    <input
+                      id="buying-price"
+                      type="number"
+                      class="pos-input no-spinner"
+                      dir="ltr"
+                      min="0"
+                      step="0.01"
+                      [value]="form.getPricingDisplayValue('buying')"
+                      (focus)="onPricingFocus('buying')"
+                      (input)="onPricingInput('buying', $event)"
+                      (blur)="onPricingBlur('buying', $event)"
+                    />
+                  </div>
+
+                  <!-- Selling Price -->
+                  <div class="field-group">
+                    <label for="selling-price" class="field-label">سعر البيع (ج.م)</label>
+                    <input
+                      id="selling-price"
+                      type="number"
+                      class="pos-input no-spinner"
+                      [class.input-danger]="form.isLossPricing()"
+                      dir="ltr"
+                      min="0"
+                      step="0.01"
+                      [disabled]="form.recalculateSellingPriceFromMarkup() && form.canPreviewMarkupRecalc()"
+                      [value]="form.getPricingDisplayValue('selling')"
+                      (focus)="onPricingFocus('selling')"
+                      (input)="onPricingInput('selling', $event)"
+                      (blur)="onPricingBlur('selling', $event)"
+                    />
+                  </div>
+
+                  <!-- Profit Percentage -->
+                  <div class="field-group">
+                    <label for="profit-pct" class="field-label">نسبة الربح %</label>
+                    <div class="suffix-input-wrap">
+                      <input
+                        id="profit-pct"
+                        type="number"
+                        class="pos-input no-spinner"
+                        dir="ltr"
+                        step="0.01"
+                        [disabled]="form.buyingPrice() <= 0 || (form.recalculateSellingPriceFromMarkup() && form.canPreviewMarkupRecalc())"
+                        [value]="form.getPricingDisplayValue('profitPct')"
+                        (focus)="onPricingFocus('profitPct')"
+                        (input)="onPricingInput('profitPct', $event)"
+                        (blur)="onPricingBlur('profitPct', $event)"
+                      />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+
+                  <!-- Profit Amount -->
+                  <div class="field-group">
+                    <label for="profit-amount" class="field-label">قيمة الربح (ج.م)</label>
+                    <input
+                      id="profit-amount"
+                      type="number"
+                      class="pos-input no-spinner"
+                      dir="ltr"
+                      step="0.01"
+                      [disabled]="form.recalculateSellingPriceFromMarkup() && form.canPreviewMarkupRecalc()"
+                      [value]="form.getPricingDisplayValue('profitAmount')"
+                      (focus)="onPricingFocus('profitAmount')"
+                      (input)="onPricingInput('profitAmount', $event)"
+                      (blur)="onPricingBlur('profitAmount', $event)"
+                    />
+                  </div>
+                </div>
+
+                <!-- Live Markup Recalculation Preview (when editing buyingPrice with expectedMarkupPercentage) -->
+                @if (form.canPreviewMarkupRecalc() && form.markupPreviewSellingPrice() !== null) {
+                  <div class="markup-preview-banner">
+                    <div class="markup-info">
+                      <span class="material-icons-outlined">auto_graph</span>
+                      <span>
+                        بناءً على هامش الربح المتوقع ({{ form.expectedMarkupPercentage() | number:'1.1-2' }}%)،
+                        السعر المقترح الجديد هو
+                        <strong>{{ form.markupPreviewSellingPrice() | number:'1.2-2' }} ج.م</strong>
+                      </span>
+                    </div>
+                    <label class="recalc-toggle">
+                      <input
+                        type="checkbox"
+                        [checked]="form.recalculateSellingPriceFromMarkup()"
+                        (change)="onToggleRecalcFromMarkup($event)"
+                      />
+                      <span>إعادة حساب سعر البيع تلقائياً من الهامش عند الحفظ</span>
+                    </label>
+                  </div>
+                }
+
+                <!-- Selling-Below-Buying Loss Guard -->
+                @if (form.isLossPricing()) {
+                  <div
+                    class="loss-guard-banner"
+                    [class.is-acknowledged]="form.lossAcknowledged()"
+                    role="alert"
+                  >
+                    <div class="loss-guard-text">
+                      <span class="material-icons-outlined loss-icon">
+                        {{ form.lossAcknowledged() ? 'check_circle' : 'warning_amber' }}
+                      </span>
+                      <div>
+                        <strong>
+                          {{ form.lossAcknowledged() ? 'تم الإقرار بالتسعير بأقل من الشراء' : 'تحذير: سعر البيع أقل من سعر الشراء!' }}
+                        </strong>
+                        <p>
+                          سعر البيع ({{ form.effectivePreviewSellingPrice() | number:'1.2-2' }} ج.م) أقل من سعر الشراء
+                          ({{ form.buyingPrice() | number:'1.2-2' }} ج.م) —
+                          فارق الخسارة: <strong>{{ form.lossAmount() | number:'1.2-2' }} ج.م</strong> للوحدة.
+                        </p>
+                      </div>
+                    </div>
+
+                    @if (!form.lossAcknowledged()) {
+                      <button
+                        type="button"
+                        class="pos-btn pos-btn-danger"
+                        (click)="onAcknowledgeLoss()"
+                      >
+                        <span class="material-icons-outlined">check</span>
+                        <span>أقر بذلك ومتابعة</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </section>
+
+            <!-- Section 3: Read-Only Stock Strip (Edit Mode) + Stock Limits -->
+            <section class="form-card pos-card">
+              <div class="card-header">
+                <div class="card-heading">
+                  <span class="material-icons-outlined section-icon">warehouse</span>
+                  <h2 class="card-title">المخزون وحدود التنبيه</h2>
+                </div>
+
+                @if (form.isEditMode() && isAdmin() && form.type() !== 'service') {
+                  <button
+                    type="button"
+                    class="pos-btn pos-btn-outline"
+                    (click)="onOpenStockDialog()"
+                  >
+                    <span class="material-icons-outlined">tune</span>
+                    <span>تعديل الرصيد</span>
+                  </button>
+                }
+              </div>
+
+              <div class="card-body">
+                @if (form.isEditMode()) {
+                  <div class="stock-strip">
+                    <div class="stock-strip-item">
+                      <span class="strip-label">الرصيد الحالي في الفرع</span>
+                      @if (form.type() === 'service') {
+                        <span class="pos-badge pos-badge-neutral">منتج خدمي (لا يتتبع مخزون)</span>
+                      } @else {
+                        <div class="stock-value-row">
+                          <strong class="stock-number">{{ formatQuantity(form.stockQuantity()) }}</strong>
+                          <span class="pos-badge" [class]="getStockBadgeClass(form.stockQuantity())">
+                            {{ getStockLabel(form.stockQuantity()) }}
+                          </span>
+                        </div>
+                      }
+                    </div>
+                    <p class="stock-strip-note">
+                      يُعدَّل الرصيد الفعلي عبر حركات المخزون أو زر "تعديل الرصيد" لضمان سجل تدقيق دقيق.
+                    </p>
+                  </div>
+                }
+
+                <div class="limits-grid">
+                  <div class="field-group">
+                    <label for="min-stock" class="field-label">الحد الأدنى للمخزون (اختياري)</label>
+                    <input
+                      id="min-stock"
+                      type="number"
+                      class="pos-input no-spinner"
+                      dir="ltr"
+                      min="0"
+                      step="1"
+                      placeholder="مثال: 5"
+                      [value]="form.minStockLevel() ?? ''"
+                      (input)="onStockLimitInput('min', $event)"
+                    />
+                  </div>
+
+                  <div class="field-group">
+                    <label for="max-stock" class="field-label">الحد الأقصى للمخزون (اختياري)</label>
+                    <input
+                      id="max-stock"
+                      type="number"
+                      class="pos-input no-spinner"
+                      dir="ltr"
+                      min="0"
+                      step="1"
+                      placeholder="مثال: 100"
+                      [value]="form.maxStockLevel() ?? ''"
+                      (input)="onStockLimitInput('max', $event)"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 4: Scan-Alias Barcodes Table -->
+            <section class="form-card pos-card">
+              <div class="card-header">
+                <div class="card-heading">
+                  <span class="material-icons-outlined section-icon">qr_code_scanner</span>
+                  <h2 class="card-title">الباركودات النشطة</h2>
+                  <span class="pos-badge pos-badge-neutral">{{ form.barcodes().length }}</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="pos-btn pos-btn-outline"
+                  (click)="onAddBarcode()"
+                >
+                  <span class="material-icons-outlined">add</span>
+                  <span>إضافة باركود</span>
+                </button>
+              </div>
+
+              <div class="card-body table-wrap">
+                <table class="pos-table manage-table">
+                  <thead>
+                    <tr>
+                      <th>قيمة الباركود <span class="req">*</span></th>
+                      <th class="col-primary">رئيسي (Primary)</th>
+                      <th class="col-row-actions">حذف</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of form.barcodes(); track $index) {
+                      <tr>
+                        <td>
+                          <input
+                            type="text"
+                            class="pos-input"
+                            dir="ltr"
+                            placeholder="أدخل رقم الباركود..."
+                            [value]="row.barcode"
+                            (input)="onBarcodeInput($index, $event)"
+                            autocomplete="off"
+                          />
+                        </td>
+                        <td class="col-primary">
+                          <label class="primary-radio">
+                            <input
+                              type="radio"
+                              name="primaryBarcode"
+                              [checked]="row.isPrimary"
+                              (change)="onSetPrimaryBarcode($index)"
+                            />
+                            <span>{{ row.isPrimary ? 'رئيسي' : 'بديل' }}</span>
+                          </label>
+                        </td>
+                        <td class="col-row-actions">
+                          <button
+                            type="button"
+                            class="pos-btn-icon pos-btn-danger"
+                            [disabled]="form.barcodes().length <= 1"
+                            (click)="onRemoveBarcode($index)"
+                            title="حذف الباركود"
+                            aria-label="حذف الباركود"
+                          >
+                            <span class="material-icons-outlined">delete_outline</span>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Section 5: Conversions (Bulk -> Retail Refill) -->
+            <section class="form-card pos-card">
+              <div class="card-header">
+                <div class="card-heading">
+                  <span class="material-icons-outlined section-icon">transform</span>
+                  <h2 class="card-title">التحويلات والتجزئة</h2>
+                  @if (form.conversions().length > 0) {
+                    <span class="pos-badge pos-badge-primary">{{ form.conversions().length }}</span>
+                  } @else {
+                    <span class="pos-badge pos-badge-neutral">اختياري</span>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  class="pos-btn pos-btn-outline"
+                  (click)="onAddConversion()"
+                >
+                  <span class="material-icons-outlined">add</span>
+                  <span>إضافة تحويل</span>
+                </button>
+              </div>
+
+              @if (form.conversions().length > 0) {
+                <div class="card-body table-wrap">
+                  <table class="pos-table manage-table">
+                    <thead>
+                      <tr>
+                        <th>منتج الجملة (الأصل)</th>
+                        <th class="col-num">كمية الجملة (صحيح &ge; 1)</th>
+                        <th class="col-num">عدد قطع التجزئة (صحيح &ge; 1)</th>
+                        <th class="col-primary">افتراضي</th>
+                        <th class="col-row-actions">حذف</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (conv of form.conversions(); track $index) {
+                        <tr>
+                          <td>
+                            <button
+                              type="button"
+                              class="pos-input picker-btn"
+                              [class.has-value]="!!conv.parentProductId"
+                              (click)="onOpenProductSearch('conversion', $index)"
+                            >
+                              <span>{{ conv.parentProductName || 'اضغط لاختيار منتج الجملة...' }}</span>
+                              <span class="material-icons-outlined">search</span>
+                            </button>
+                          </td>
+                          <td class="col-num">
+                            <input
+                              type="number"
+                              class="pos-input no-spinner"
+                              dir="ltr"
+                              min="1"
+                              step="1"
+                              [value]="conv.parentQuantity"
+                              (input)="onConversionQtyInput($index, 'parentQuantity', $event)"
+                            />
+                          </td>
+                          <td class="col-num">
+                            <input
+                              type="number"
+                              class="pos-input no-spinner"
+                              dir="ltr"
+                              min="1"
+                              step="1"
+                              [value]="conv.childQuantity"
+                              (input)="onConversionQtyInput($index, 'childQuantity', $event)"
+                            />
+                          </td>
+                          <td class="col-primary">
+                            <label class="primary-radio">
+                              <input
+                                type="radio"
+                                name="defaultConversion"
+                                [checked]="conv.isDefault"
+                                (change)="onSetDefaultConversion($index)"
+                              />
+                              <span>{{ conv.isDefault ? 'افتراضي' : 'اختيار' }}</span>
+                            </label>
+                          </td>
+                          <td class="col-row-actions">
+                            <button
+                              type="button"
+                              class="pos-btn-icon pos-btn-danger"
+                              (click)="onRemoveConversion($index)"
+                              title="حذف التحويل"
+                              aria-label="حذف التحويل"
+                            >
+                              <span class="material-icons-outlined">delete_outline</span>
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </section>
+          }
+
+          <!-- =========================================================
+               TAB 2: COMPOSITION (MATERIALS)
+               ========================================================= -->
+          @if (activeTab() === 'composition') {
+            <section class="form-card pos-card">
+              <div class="card-header">
+                <div class="card-heading">
+                  <span class="material-icons-outlined section-icon">science</span>
+                  <h2 class="card-title">مكونات المنتج (Composition)</h2>
+                </div>
+
+                <div class="composition-header-actions">
+                  <label class="toggle-inline">
+                    <input
+                      type="checkbox"
+                      [checked]="form.hasMaterials()"
+                      (change)="onToggleMaterials($event)"
+                    />
+                    <span>تفعيل المكونات لهذا المنتج</span>
+                  </label>
+
+                  @if (form.hasMaterials()) {
+                    <button
+                      type="button"
+                      class="pos-btn pos-btn-outline"
+                      (click)="onAddMaterial()"
+                    >
+                      <span class="material-icons-outlined">add</span>
+                      <span>إضافة مكوّن</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="card-body">
+                @if (!form.hasMaterials()) {
+                  <div class="empty-section-hint">
+                    <span class="material-icons-outlined">info_outline</span>
+                    <span>فعّل خيار المكونات أعلاه لربط هذا المنتج بالمواد الخام أو المنتجات الفرعية المكوِّنة له.</span>
+                  </div>
+                } @else if (form.materials().length === 0) {
+                  <div class="empty-section-hint">
+                    <span class="material-icons-outlined">science</span>
+                    <span>لا توجد مكونات مضافة بعد. اضغط على "إضافة مكوّن" للبدء.</span>
+                  </div>
+                } @else {
+                  <div class="table-wrap">
+                    <table class="pos-table manage-table">
+                      <thead>
+                        <tr>
+                          <th>المادة / المنتج المكوّن</th>
+                          <th class="col-num">الكمية (&ge; 0.001)</th>
+                          <th class="col-row-actions">حذف</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (mat of form.materials(); track $index) {
+                          <tr>
+                            <td>
+                              <button
+                                type="button"
+                                class="pos-input picker-btn"
+                                [class.has-value]="!!mat.productId"
+                                (click)="onOpenProductSearch('material', $index)"
+                              >
+                                <span>{{ mat.materialName || 'اضغط لاختيار المادة من الكتالوج...' }}</span>
+                                <span class="material-icons-outlined">search</span>
+                              </button>
+                            </td>
+                            <td class="col-num">
+                              <input
+                                type="number"
+                                class="pos-input no-spinner"
+                                dir="ltr"
+                                min="0.001"
+                                step="0.001"
+                                [value]="mat.quantity"
+                                (input)="onMaterialQtyInput($index, $event)"
+                              />
+                            </td>
+                            <td class="col-row-actions">
+                              <button
+                                type="button"
+                                class="pos-btn-icon pos-btn-danger"
+                                (click)="onRemoveMaterial($index)"
+                                title="حذف المكوّن"
+                                aria-label="حذف المكوّن"
+                              >
+                                <span class="material-icons-outlined">delete_outline</span>
+                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+        </form>
+      }
+    </div>
+
+    <!-- Sticky Bottom Action Bar -->
+    @if (!isPageLoading() && !pageError()) {
+      <footer class="action-bar pos-card">
+        <div class="action-feedback">
+          @if (formSubmitError(); as err) {
+            <span class="feedback-error" role="alert">
+              <span class="material-icons-outlined">error_outline</span>
+              <span>{{ err }}</span>
+            </span>
+          } @else if (form.requiresLossAcknowledgment()) {
+            <span class="feedback-warning">
+              <span class="material-icons-outlined">warning_amber</span>
+              <span>سعر البيع أقل من سعر الشراء — يرجى الإقرار قبل الحفظ</span>
+            </span>
+          }
+        </div>
+
+        <div class="action-buttons">
+          <button
+            type="button"
+            class="pos-btn pos-btn-primary"
+            [disabled]="isBusy() || !form.isValid()"
+            (click)="onSave()"
+          >
+            <span class="material-icons-outlined">
+              {{ isBusy() ? 'hourglass_top' : 'save' }}
+            </span>
+            <span>
+              {{ isBusy() ? 'جاري الحفظ...' : (form.isEditMode() ? 'حفظ التعديلات' : 'إنشاء المنتج') }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="pos-btn pos-btn-neutral"
+            [disabled]="isBusy()"
+            (click)="onBack()"
+          >
+            <span class="material-icons-outlined">close</span>
+            <span>إلغاء</span>
+          </button>
+        </div>
+      </footer>
+    }
+  </main>
+
+  <!-- Left Sidebar -->
+  <app-sidebar [expanded]="sidebarExpanded()" (toggle)="onToggleSidebar()"></app-sidebar>
+
+  <!-- Inline Quick-Add Category / Brand / Group Modal -->
+  @if (quickAddKind(); as kind) {
+    <div class="pos-modal-backdrop" (click)="!isQuickAddSubmitting() && closeQuickAddModal()">
+      <div class="pos-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+        <header class="pos-modal-header">
+          <h3 class="pos-modal-title">
+            <span class="material-icons-outlined section-icon">add_circle_outline</span>
+            <span>{{ getQuickAddTitle() }}</span>
+          </h3>
+          <button
+            type="button"
+            class="pos-btn-icon"
+            [disabled]="isQuickAddSubmitting()"
+            (click)="closeQuickAddModal()"
+            aria-label="إغلاق"
+          >
+            <span class="material-icons-outlined">close</span>
+          </button>
+        </header>
+
+        <form (submit)="onSubmitQuickAdd($event)">
+          <div class="pos-modal-body modal-form-body">
+            <div class="field-group">
+              <label for="quick-add-name" class="field-label">الاسم <span class="req">*</span></label>
+              <input
+                id="quick-add-name"
+                type="text"
+                class="pos-input"
+                placeholder="أدخل الاسم (حرفان على الأقل)..."
+                [value]="quickAddName()"
+                (input)="onQuickAddNameInput($event)"
+                autocomplete="off"
+                autofocus
+              />
+            </div>
+
+            @if (kind === 'group') {
+              <label class="toggle-inline">
+                <input
+                  type="checkbox"
+                  [checked]="quickAddUnified()"
+                  (change)="onQuickAddUnifiedChange($event)"
+                />
+                <span>تفعيل السعر الموحّد لهذه المجموعة</span>
+              </label>
+            }
+
+            @if (quickAddError(); as error) {
+              <div class="modal-error" role="alert">{{ error }}</div>
+            }
+          </div>
+
+          <footer class="pos-modal-footer">
+            <button
+              type="submit"
+              class="pos-btn pos-btn-primary"
+              [disabled]="isQuickAddSubmitting() || quickAddName().trim().length < 2"
+            >
+              <span class="material-icons-outlined">check</span>
+              <span>{{ isQuickAddSubmitting() ? 'جاري الإضافة...' : 'إضافة' }}</span>
+            </button>
+            <button
+              type="button"
+              class="pos-btn pos-btn-neutral"
+              [disabled]="isQuickAddSubmitting()"
+              (click)="closeQuickAddModal()"
+            >
+              <span>إلغاء</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Shared Product Search Popup (for Conversions & Composition) -->
+  <app-product-search-popup
+    [isOpen]="isSearchPopupOpen()"
+    [products]="selectableCatalogProducts()"
+    [title]="searchPopupContext()?.target === 'conversion' ? 'اختر منتج الجملة' : 'اختر المادة المكوّنة'"
+    (productSelected)="onProductPicked($event)"
+    (closed)="onCloseProductSearch()"
+  ></app-product-search-popup>
+
+  <!-- Shared Unified Price Modal (Product Save & Reset-to-Inherited) -->
+  <app-unified-price-modal
+    [isOpen]="unifiedModal() !== null"
+    [groupName]="unifiedModal()?.groupName ?? ''"
+    [summary]="unifiedModal()?.summary ?? null"
+    [proposedSellingPrice]="unifiedModal()?.proposedSellingPrice ?? 0"
+    [proposedBuyingPrice]="unifiedModal()?.proposedBuyingPrice ?? null"
+    [mode]="unifiedModal()?.mode ?? 'product-save'"
+    [isSubmitting]="isSaving() || isResettingPrice()"
+    (decision)="onUnifiedModalDecision($event)"
+  ></app-unified-price-modal>
+
+  <!-- Shared Stock Adjustment Dialog -->
+  <app-stock-adjustment-dialog
+    [isOpen]="isStockDialogOpen()"
+    [product]="stockDialogProduct()"
+    (closed)="onCloseStockDialog()"
+    (adjusted)="onStockAdjusted($event)"
+  ></app-stock-adjustment-dialog>
+</div>

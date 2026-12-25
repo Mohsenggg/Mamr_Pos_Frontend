@@ -170,6 +170,18 @@
                   <span class="material-icons-outlined">edit</span>
                 </button>
 
+                @if (showMoveAction) {
+                  <button
+                    type="button"
+                    class="pos-btn-icon action-move"
+                    (click)="onMove(product, $event)"
+                    title="نقل المنتج إلى مجموعة أخرى"
+                    aria-label="نقل المنتج"
+                  >
+                    <span class="material-icons-outlined">drive_file_move</span>
+                  </button>
+                }
+
                 @if (isAdmin && product.type !== 'service') {
                   <button
                     type="button"

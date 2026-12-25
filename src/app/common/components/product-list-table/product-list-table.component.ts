@@ -37,11 +37,13 @@ export class ProductListTableComponent {
   @Input() isLoading = false;
   @Input() highlightedProductId: string | null = null;
   @Input() showCheckbox = false;
+  @Input() showMoveAction = false;
   @Input() selectedIds: readonly string[] = [];
   @Input() compact = false;
 
   @Output() editProduct = new EventEmitter<CatalogProduct>();
   @Output() adjustStock = new EventEmitter<CatalogProduct>();
+  @Output() moveProduct = new EventEmitter<CatalogProduct>();
   @Output() deleteProduct = new EventEmitter<CatalogProduct>();
   @Output() toggleSelect = new EventEmitter<string>();
 
@@ -58,6 +60,11 @@ export class ProductListTableComponent {
   onAdjustStock(product: CatalogProduct, event: Event): void {
     event.stopPropagation();
     this.adjustStock.emit(product);
+  }
+
+  onMove(product: CatalogProduct, event: Event): void {
+    event.stopPropagation();
+    this.moveProduct.emit(product);
   }
 
   onDelete(product: CatalogProduct, event: Event): void {
