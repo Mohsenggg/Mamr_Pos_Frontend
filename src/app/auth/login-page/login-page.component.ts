@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { APP_BRANDING } from '../../common/config/branding.config';
 import { extractHttpErrorMessage } from '../../common/utils/http-error.utils';
 import { AuthService } from '../service/auth.service';
 
@@ -58,7 +59,7 @@ const LOGIN_COPY: Record<AuthLang, LoginCopy> = {
       { icon: 'inventory_2', text: 'متابعة فورية للرصيد وأسعار الفرع' },
       { icon: 'dns', text: 'تشغيل محلي مستقر على مستوى نقطة البيع' }
     ],
-    terminalLabel: 'نظام نقطة البيع المحلي -  شركة الـبـركـة للمنظفات الصناعية',
+    terminalLabel: APP_BRANDING.primaryNameAr,
     formTitle: 'تسجيل الدخول',
     formSubtitle: 'أدخل بيانات حسابك للوصول إلى شاشة الكاشير',
     usernameLabel: 'اسم المستخدم',
@@ -72,7 +73,7 @@ const LOGIN_COPY: Record<AuthLang, LoginCopy> = {
     submitIdle: 'تسجيل الدخول',
     submitLoading: 'جارٍ التحقق...',
     supportNote: 'لإنشاء حساب جديد أو إعادة تعيين كلمة المرور، يرجى التواصل مع مدير النظام.',
-    copyright: 'ممر متاجر — جميع الحقوق محفوظة',
+    copyright: APP_BRANDING.copyrightAr,
     errorUnauthorized: 'اسم المستخدم أو كلمة المرور غير صحيحة',
     errorForbidden: 'الحساب غير مفعّل أو لا يملك صلاحية الدخول',
     errorNetwork: 'تعذر الاتصال بالخادم المحلي',
@@ -88,7 +89,7 @@ const LOGIN_COPY: Record<AuthLang, LoginCopy> = {
       { icon: 'inventory_2', text: 'Live branch stock & pricing visibility' },
       { icon: 'dns', text: 'Reliable local-first POS terminal operation' }
     ],
-    terminalLabel: 'Local POS Terminal',
+    terminalLabel: APP_BRANDING.primaryNameEn,
     formTitle: 'Sign in',
     formSubtitle: 'Enter your credentials to open the POS workstation',
     usernameLabel: 'Username',
@@ -102,7 +103,7 @@ const LOGIN_COPY: Record<AuthLang, LoginCopy> = {
     submitIdle: 'Sign in',
     submitLoading: 'Signing in...',
     supportNote: 'Contact your branch administrator to provision an account or reset your password.',
-    copyright: 'MAMR MATAJER — All rights reserved',
+    copyright: APP_BRANDING.copyrightEn,
     errorUnauthorized: 'Invalid username or password',
     errorForbidden: 'Account is disabled or does not have access permission',
     errorNetwork: 'Unable to connect to the local POS server',
@@ -128,6 +129,7 @@ export class LoginPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly brand = APP_BRANDING;
   readonly lang = signal<AuthLang>(this.readInitialLang());
   readonly copy = computed(() => LOGIN_COPY[this.lang()]);
   readonly isLoading = signal(false);

@@ -13,15 +13,80 @@
         <span class="material-icons-outlined">menu</span>
       </button>
 
-      <div class="header-cashier-info">
-        <span class="header-cashier-name" [title]="resolvedCashierName()">
-          {{ resolvedCashierName() }}
-        </span>
-        <span class="header-cashier-branch" [title]="resolvedBranchName()">
-          {{ resolvedBranchName() }}
-        </span>
-      </div>
+      <a
+        routerLink="/pos/cashier"
+        class="sidebar-brand"
+        [attr.title]="brand.appBrandLabelAr"
+        [attr.aria-label]="brand.appBrandLabelAr"
+        (click)="onSelectNavItem()">
+        <div class="sidebar-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" class="brand-mark-svg">
+            <rect
+              x="15"
+              y="6"
+              width="22"
+              height="22"
+              rx="5"
+              fill="rgba(255, 255, 255, 0.22)"
+              stroke="rgba(255, 255, 255, 0.92)"
+              stroke-width="2" />
+            <rect
+              x="7"
+              y="16"
+              width="22"
+              height="22"
+              rx="5"
+              fill="#ffffff" />
+            <rect
+              x="15"
+              y="16"
+              width="14"
+              height="12"
+              rx="2.5"
+              fill="#1e3a8a" />
+          </svg>
+        </div>
+
+        <div class="sidebar-brand-copy">
+          <span class="sidebar-brand-primary">{{ brand.primaryNameAr }}</span>
+          <span class="sidebar-brand-secondary">{{ brand.platformNameAr }}</span>
+        </div>
+      </a>
     </div>
+
+    <a
+      routerLink="/pos/cashier"
+      class="collapsed-brand-link"
+      [attr.data-tooltip]="brand.appBrandLabelAr"
+      [attr.aria-label]="brand.appBrandLabelAr">
+      <div class="sidebar-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" class="brand-mark-svg">
+          <rect
+            x="15"
+            y="6"
+            width="22"
+            height="22"
+            rx="5"
+            fill="rgba(255, 255, 255, 0.22)"
+            stroke="rgba(255, 255, 255, 0.92)"
+            stroke-width="2" />
+          <rect
+            x="7"
+            y="16"
+            width="22"
+            height="22"
+            rx="5"
+            fill="#ffffff" />
+          <rect
+            x="15"
+            y="16"
+            width="14"
+            height="12"
+            rx="2.5"
+            fill="#1e3a8a" />
+        </svg>
+      </div>
+    </a>
 
     <nav class="nav-menu">
       <ul>
@@ -98,6 +163,18 @@
     </div>
 
     <div class="user-container">
+      <div class="sidebar-user-card">
+        <span class="material-icons-outlined sidebar-user-icon" aria-hidden="true">account_circle</span>
+        <div class="header-cashier-info">
+          <span class="header-cashier-name" [title]="resolvedCashierName()">
+            {{ resolvedCashierName() }}
+          </span>
+          <span class="header-cashier-branch" [title]="resolvedBranchName()">
+            {{ resolvedBranchName() }}
+          </span>
+        </div>
+      </div>
+
       <button
         type="button"
         class="user-btn"

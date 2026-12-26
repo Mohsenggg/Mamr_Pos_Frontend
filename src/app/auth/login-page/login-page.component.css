@@ -384,6 +384,19 @@
   margin-bottom: 26px;
 }
 
+.mobile-tenant-pill {
+  display: none;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--auth-blue-tint);
+  border: 1px solid rgba(30, 58, 138, 0.16);
+  color: var(--auth-blue);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
 .form-title {
   margin: 0 0 6px;
   font-size: 1.65rem;
@@ -569,6 +582,10 @@
   }
 
   .mobile-brand {
+    display: inline-flex;
+  }
+
+  .mobile-tenant-pill {
     display: inline-flex;
   }
 }

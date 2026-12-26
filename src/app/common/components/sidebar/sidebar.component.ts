@@ -16,6 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../auth/service/auth.service';
+import { APP_BRANDING } from '../../config/branding.config';
 import { NotificationService } from '../../../common/service/notification.service';
 import { SettingsService } from '../../../settings/service/settings.service';
 import { SyncStatusService } from '../../../sync/service/sync-status.service';
@@ -61,6 +62,7 @@ export class SidebarComponent implements OnInit {
 
   @Output() toggle = new EventEmitter<void>();
 
+  readonly brand = APP_BRANDING;
   readonly isFullscreen = signal(false);
   readonly isAdmin = this.authService.isAdmin;
 

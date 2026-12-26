@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
 import { RouterOutlet } from '@angular/router';
 import { ConfirmDialogComponent } from './common/components/confirm-dialog/confirm-dialog.component';
 import { ToastComponent } from './common/components/toast/toast.component';
+import { APP_BRANDING } from './common/config/branding.config';
 
 // 2. Component configuration
 @Component({
@@ -16,7 +17,7 @@ import { ToastComponent } from './common/components/toast/toast.component';
 })
 export class AppComponent {
   // 3. State and properties
-  readonly title = 'ممر متاجر — MAMR MATAJER POS';
+  readonly title = APP_BRANDING.documentTitle;
 
   // 4. Initialization
 

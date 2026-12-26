@@ -131,7 +131,7 @@ export class SyncPageComponent implements OnInit {
         }
         if (!result.configured) {
           this.notifications.info(
-            'المزامنة غير مفعلة بالإعدادات (النظام يعمل محلياً دون اتصال بالبوابة المركزية)'
+            'المزامنة غير مفعلة بالإعدادات (النظام يعمل محلياً دون اتصال بمنصة إدارة الفروع)'
           );
           return;
         }

@@ -112,7 +112,7 @@ export class SyncStatusService {
         icon: 'cloud_off',
         tone: 'neutral',
         badgeClass: 'pos-badge-neutral',
-        description: 'يعمل النظام في الوضع المحلي دون ربط بالبوابة المركزية.'
+        description: 'يعمل النظام في الوضع المحلي دون ربط بمنصة إدارة الفروع.'
       };
     }
 

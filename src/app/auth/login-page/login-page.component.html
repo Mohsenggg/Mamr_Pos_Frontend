@@ -9,7 +9,7 @@
     <aside class="brand-panel">
       <div class="brand-header">
         <!-- Bilingual MAMR MATAJER Brand Lockup -->
-        <div class="brand-lockup" aria-label="MAMR MATAJER — ممر متاجر">
+        <div class="brand-lockup" [attr.aria-label]="brand.loginLockupAriaLabel">
           <div class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" class="brand-mark-svg">
               <!-- Back geometric square -->
@@ -45,15 +45,15 @@
 
           <div class="brand-wordmark">
             @if (lang() === 'ar') {
-              <span class="wordmark-ar brand-parent">ممر</span>
-              <span class="wordmark-ar brand-product">متاجر</span>
-              <span class="wordmark-en wordmark-en--sub brand-parent" dir="ltr">MAMR</span>
-              <span class="wordmark-en wordmark-en--sub brand-product" dir="ltr">MATAJER</span>
+              <span class="wordmark-ar brand-parent">{{ brand.platformParentAr }}</span>
+              <span class="wordmark-ar brand-product">{{ brand.platformProductAr }}</span>
+              <span class="wordmark-en wordmark-en--sub brand-parent" dir="ltr">{{ brand.platformParentEn }}</span>
+              <span class="wordmark-en wordmark-en--sub brand-product" dir="ltr">{{ brand.platformProductEn }}</span>
             } @else {
-              <span class="wordmark-en brand-parent" dir="ltr">MAMR</span>
-              <span class="wordmark-en brand-product" dir="ltr">MATAJER</span>
-              <span class="wordmark-ar wordmark-ar--sub brand-parent" dir="rtl">ممر</span>
-              <span class="wordmark-ar wordmark-ar--sub brand-product" dir="rtl">متاجر</span>
+              <span class="wordmark-en brand-parent" dir="ltr">{{ brand.platformParentEn }}</span>
+              <span class="wordmark-en brand-product" dir="ltr">{{ brand.platformProductEn }}</span>
+              <span class="wordmark-ar wordmark-ar--sub brand-parent" dir="rtl">{{ brand.platformParentAr }}</span>
+              <span class="wordmark-ar wordmark-ar--sub brand-product" dir="rtl">{{ brand.platformProductAr }}</span>
             }
           </div>
         </div>
@@ -86,7 +86,7 @@
     <section class="form-panel">
       <div class="form-topbar">
         <!-- Mobile Compact Brand Lockup -->
-        <div class="mobile-brand" aria-label="MAMR MATAJER — ممر متاجر">
+        <div class="mobile-brand" [attr.aria-label]="brand.loginLockupAriaLabel">
           <div class="mobile-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" class="brand-mark-svg">
               <rect
@@ -116,15 +116,15 @@
           </div>
           <div class="mobile-brand-names">
             @if (lang() === 'ar') {
-              <span class="mobile-parent">ممر</span>
-              <span class="mobile-product">متاجر</span>
-              <span class="mobile-parent-en" dir="ltr">MAMR</span>
-              <span class="mobile-product-en" dir="ltr">MATAJER</span>
+              <span class="mobile-parent">{{ brand.platformParentAr }}</span>
+              <span class="mobile-product">{{ brand.platformProductAr }}</span>
+              <span class="mobile-parent-en" dir="ltr">{{ brand.platformParentEn }}</span>
+              <span class="mobile-product-en" dir="ltr">{{ brand.platformProductEn }}</span>
             } @else {
-              <span class="mobile-parent-en mobile-en-primary" dir="ltr">MAMR</span>
-              <span class="mobile-product-en mobile-en-primary" dir="ltr">MATAJER</span>
-              <span class="mobile-parent mobile-ar-sub" dir="rtl">ممر</span>
-              <span class="mobile-product mobile-ar-sub" dir="rtl">متاجر</span>
+              <span class="mobile-parent-en mobile-en-primary" dir="ltr">{{ brand.platformParentEn }}</span>
+              <span class="mobile-product-en mobile-en-primary" dir="ltr">{{ brand.platformProductEn }}</span>
+              <span class="mobile-parent mobile-ar-sub" dir="rtl">{{ brand.platformParentAr }}</span>
+              <span class="mobile-product mobile-ar-sub" dir="rtl">{{ brand.platformProductAr }}</span>
             }
           </div>
         </div>
@@ -150,6 +150,7 @@
 
       <div class="form-wrapper">
         <header class="form-header">
+          <span class="mobile-tenant-pill">{{ copy().terminalLabel }}</span>
           <h2 class="form-title">{{ copy().formTitle }}</h2>
           <p class="form-subtitle">{{ copy().formSubtitle }}</p>
         </header>
